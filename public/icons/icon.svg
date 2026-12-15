@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="34%" r="80%">
+      <stop offset="0" stop-color="#22202f"/>
+      <stop offset=".5" stop-color="#0c0b12"/>
+      <stop offset="1" stop-color="#000"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".34"/>
+      <stop offset=".3" stop-color="#fff" stop-opacity=".05"/>
+      <stop offset=".75" stop-color="#fff" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#64d2ff"/>
+      <stop offset=".5" stop-color="#bf5af2"/>
+      <stop offset="1" stop-color="#ff375f"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-90%" width="180%" height="280%">
+      <feGaussianBlur stdDeviation="4.2"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="112.5" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <g transform="translate(256 262) scale(3.75) translate(-60 -30)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 30C47 10 18 10 18 30s29 20 42 0 42-20 42 0-29 20-42 0z" stroke="url(#ink)" stroke-width="10" filter="url(#glow)" opacity=".85"/>
+    <path d="M60 30C47 10 18 10 18 30s29 20 42 0 42-20 42 0-29 20-42 0z" stroke="url(#ink)" stroke-width="7"/>
+    <path d="M60 30C47 10 18 10 18 30s29 20 42 0 42-20 42 0-29 20-42 0z" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" transform="translate(0 -1.2)"/>
+  </g>
+</svg>

@@ -1,0 +1,114 @@
+/* ========== control center (shown with the menu wheel) ========== */
+#cc { position: absolute; inset: 0; z-index: 50; pointer-events: none; }
+#cc.live > * { pointer-events: auto; }
+#cc > * { visibility: hidden; }
+#cc.on > * { visibility: visible; }
+
+.cc-status {
+  position: absolute;
+  left: calc(var(--sal) + 30px); top: calc(var(--sat) + 22px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  opacity: 0; transform: translateY(-14px); filter: blur(6px);
+  transition: opacity 0.35s var(--out), transform 0.55s var(--spring), filter 0.4s var(--out), visibility 0s 0.4s;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+#cc.on .cc-status { opacity: 1; transform: none; filter: none; transition-delay: 0s; }
+.cc-time { font: 600 64px/1 var(--font); letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.cc-date { font: 500 18px/1.3 var(--font); color: var(--t2); margin: 4px 0 12px 2px; text-transform: capitalize; }
+.cc-chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: min(560px, 54vw); }
+.cc-chip { height: 34px; padding: 0 13px 0 11px; font-size: 13.5px; gap: 7px; text-shadow: none; }
+.cc-chip .ci { display: grid; place-items: center; }
+.cc-chip svg { width: 16px; height: 16px; }
+.cc-chip.ok .ci { color: var(--green); }
+.cc-chip.warn .ci { color: var(--orange); }
+.cc-chip.vhover, .cc-chip:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08)), rgba(24, 24, 28, 0.5); }
+
+.cc-panel {
+  position: absolute;
+  right: calc(var(--sar) + 24px); top: calc(var(--sat) + 22px);
+  width: 330px; padding: 18px; border-radius: 34px;
+  display: flex; flex-direction: column; gap: 12px;
+  opacity: 0; transform: translate(10px, -14px) scale(0.92); transform-origin: 100% 0;
+  transition: opacity 0.3s var(--out), transform 0.6s var(--spring), visibility 0s 0.4s;
+}
+#cc.on .cc-panel { opacity: 1; transform: none; transition-delay: 0.04s, 0.04s, 0s; }
+.cc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cc-t { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 2px 0; }
+.cc-ti {
+  width: 58px; height: 58px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  transition: background 0.3s, color 0.3s, transform 0.35s var(--spring), box-shadow 0.3s;
+}
+.cc-ti svg { width: 24px; height: 24px; }
+.cc-t small { font: 500 12px/1.1 var(--font); color: var(--t2); }
+.cc-t.on .cc-ti {
+  background: radial-gradient(120% 140% at 30% 15%, #fff, #e8e8ee);
+  color: #111;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+}
+.cc-t[data-k='listen'].on .cc-ti { background: radial-gradient(120% 140% at 30% 15%, #ffb340, var(--orange)); color: #fff; }
+.cc-t[data-k='cameraOn'].on .cc-ti { background: radial-gradient(120% 140% at 30% 15%, #6ee58a, var(--green)); color: #fff; }
+.cc-t[data-k='handControl'].on .cc-ti { background: radial-gradient(120% 140% at 30% 15%, #5aa9ff, var(--accent)); color: #fff; }
+.cc-t.vhover .cc-ti, .cc-t:hover .cc-ti { transform: scale(1.06); }
+.cc-t:active .cc-ti, .cc-t.vpress .cc-ti { transform: scale(0.9); }
+.cc-sl {
+  display: flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 12px 0 14px; border-radius: 26px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+}
+.cc-si { color: var(--t2); display: grid; place-items: center; }
+.cc-si svg { width: 20px; height: 20px; }
+.cc-row { display: flex; align-items: center; gap: 10px; }
+.cc-ask { flex: 1; }
+
+.cc-tabs {
+  position: absolute; left: 50%; bottom: calc(var(--sab) + 22px);
+  max-width: calc(100vw - 40px);
+  padding: 8px; border-radius: 30px;
+  opacity: 0; transform: translate(-50%, 24px) scale(0.94);
+  transition: opacity 0.3s var(--out), transform 0.6s var(--spring), visibility 0s 0.4s;
+}
+#cc.on .cc-tabs { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.07s, 0.07s, 0s; }
+.cc-tabl { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.cc-tabl::-webkit-scrollbar { display: none; }
+.cc-tabw { position: relative; flex: none; }
+.cc-tab {
+  display: flex; align-items: center; gap: 10px;
+  height: 50px; padding: 0 40px 0 9px; border-radius: 25px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  font: 600 14.5px/1 var(--font); white-space: nowrap;
+  transition: background 0.25s, transform 0.35s var(--spring);
+}
+.cc-tab.cur { background: rgba(255, 255, 255, 0.2); }
+.cc-tab.vhover, .cc-tab:hover { background: rgba(255, 255, 255, 0.24); }
+.cc-tab:active, .cc-tab.vpress { transform: scale(0.95); }
+.cc-tt { width: 34px; height: 34px; }
+.cc-tt .tile { border-radius: 10px; }
+.cc-tabx {
+  position: absolute; right: 8px; top: 50%; margin-top: -14px;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--t2);
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.2s, color 0.2s, transform 0.3s var(--spring);
+}
+.cc-tabx svg { width: 14px; height: 14px; }
+.cc-tabx.vhover, .cc-tabx:hover { background: rgba(255, 69, 58, 0.85); color: #fff; }
+.cc-none { padding: 0 16px; height: 50px; display: flex; align-items: center; color: var(--t3); font-size: 14.5px; white-space: nowrap; }
+.cc-all { flex: none; margin: 0 4px; }
+
+@media (max-width: 760px) {
+  .cc-status { left: calc(var(--sal) + 18px); top: calc(var(--sat) + 14px); }
+  .cc-time { font-size: 44px; }
+  .cc-date { font-size: 15px; margin-bottom: 8px; }
+  .cc-chips { max-width: calc(100vw - 36px); }
+  .cc-panel { left: calc(var(--sal) + 12px); right: calc(var(--sar) + 12px); top: auto; bottom: calc(var(--sab) + 96px); width: auto; transform-origin: 50% 100%; }
+}
+@media (max-height: 640px) and (min-width: 761px) {
+  .cc-time { font-size: 46px; }
+  .cc-panel { padding: 14px; gap: 9px; }
+  .cc-ti { width: 50px; height: 50px; }
+}

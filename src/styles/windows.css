@@ -1,0 +1,103 @@
+/* ========== floating glass windows ========== */
+.wwrap {
+  position: absolute; left: 0; top: 0;
+  display: flex; flex-direction: column; align-items: stretch;
+  pointer-events: auto;
+  will-change: transform;
+}
+.wwrap.settle { transition: transform 0.5s var(--spring); }
+.win {
+  display: flex; flex-direction: column;
+  width: 100%;
+  border-radius: 34px;
+  overflow: hidden;
+  transition: box-shadow 0.35s var(--out);
+}
+.win::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: rgba(0, 0, 0, 0.2);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s var(--out);
+}
+.wwrap:not(.focused) .win::after { opacity: 1; }
+.wwrap.lift .win {
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
+    0 46px 120px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 40px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.whead {
+  position: relative; z-index: 1; flex: none;
+  display: flex; align-items: center; gap: 10px;
+  height: 60px; padding: 0 12px 0 16px;
+}
+.wtile { width: 30px; height: 30px; flex: none; }
+.wtile .tile { border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 8px rgba(0, 0, 0, 0.4); }
+.wtitle { flex: 1; font: 650 17px/1.2 var(--font); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wact { display: flex; align-items: center; gap: 6px; flex: none; }
+.wbody { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+.wbody > * { flex: 1 1 auto; min-height: 0; }
+
+/* resize arc: concentric with the window's 34px corner, 5px outside it (the wrap's last 62px are the ornament) */
+.wresize {
+  position: absolute; right: -18px; bottom: 44px; z-index: 2;
+  width: 56px; height: 56px; cursor: nwse-resize; touch-action: none;
+}
+.wresize::before {
+  content: ''; position: absolute; right: 9px; bottom: 9px; width: 43px; height: 43px;
+  box-sizing: border-box;
+  border-right: 4.5px solid rgba(255, 255, 255, 0.9); border-bottom: 4.5px solid rgba(255, 255, 255, 0.9);
+  border-bottom-right-radius: 43px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+  opacity: 0; transform: scale(0.86); transform-origin: 0 0;
+  transition: opacity 0.25s, transform 0.35s var(--spring);
+}
+/* equal specificity on purpose: the later rule (pointing at the arc itself) wins */
+.wwrap:hover .wresize::before { opacity: 0.45; transform: none; }
+.wwrap .wresize:hover::before, .wwrap .wresize.vhover::before, .wwrap.sizing .wresize::before { opacity: 1; transform: none; }
+
+.worn {
+  flex: none; height: 62px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding-top: 10px;
+}
+.wclose {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.3);
+  transition: transform 0.35s var(--spring), background 0.2s;
+}
+.wclose svg { width: 17px; height: 17px; }
+.wclose:hover, .wclose.vhover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.2)); }
+.wclose:active, .wclose.vpress { transform: scale(0.88); }
+.wgrab {
+  width: 150px; height: 40px; display: grid; place-items: center;
+  cursor: grab; touch-action: none;
+}
+.wgrab i {
+  display: block; width: 118px; height: 9px; border-radius: 5px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: width 0.35s var(--spring), background 0.25s, transform 0.35s var(--spring);
+}
+.wgrab:hover i, .wgrab.vhover i { background: rgba(255, 255, 255, 0.85); width: 136px; }
+.wwrap.drag .wgrab i, .wwrap.lift .wgrab i { background: #fff; width: 146px; transform: scaleY(1.15); }
+.wwrap.drag { cursor: grabbing; }
+
+.wempty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 30px; text-align: center; color: var(--t2);
+}
+.wempty b { color: #fff; font-size: 17px; }
+
+/* immersive apps (3D Studio, Zeichnen) live under the windows */
+.immapp { position: absolute; inset: 0; pointer-events: none; }
+.immapp > * { pointer-events: auto; }

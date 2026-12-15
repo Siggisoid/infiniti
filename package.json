@@ -1,0 +1,28 @@
+{
+  "name": "infiniti",
+  "private": true,
+  "version": "2.0.0",
+  "description": "INFINITI – die ganze Kamera als Bildschirm, gesteuert mit Handgesten, Stimme und Claude.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview --port 4173 --strictPort",
+    "serve:lan": "vite preview --host --port 4173 --strictPort",
+    "start": "vite build && vite preview --port 4173 --strictPort --open",
+    "proxy": "node server/claude-proxy.mjs",
+    "test": "node tests/gestures.test.mjs && node tests/clap.test.mjs"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@mediapipe/tasks-vision": "1.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

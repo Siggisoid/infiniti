@@ -478,7 +478,12 @@
   opacity: 0; transition: opacity 0.3s var(--out);
 }
 .st.has-sel .st-bar::after { opacity: 1; }
-.st-hint { top: auto; bottom: calc(var(--sab) + 92px); }
+.st-hint { top: auto; bottom: calc(var(--sab) + 30px + var(--bar-h, 62px)); }
+/* narrow screens (iPad upright): the colors take a row of their own, material and mode share the next */
+@media (max-width: 940px) {
+  .st-bar > .dr-group { flex-basis: 100%; justify-content: center; }
+  .st-bar > .dr-sep { display: none; }
+}
 .st-hint.gone { transform: translateY(12px) scale(0.97); }
 .st-fail {
   position: absolute; left: 0; right: 0; top: 50%;
@@ -491,13 +496,13 @@
 .st > .rb { position: absolute; top: calc(var(--sat) + 16px); right: calc(var(--sar) + 16px); }
 @media (max-width: 700px) {
   .st-shapes {
-    left: 0; right: 0; top: auto; bottom: calc(var(--sab) + 140px); transform: none;
+    left: 0; right: 0; top: auto; bottom: calc(var(--sab) + 28px + var(--bar-h, 112px)); transform: none;
     width: max-content; max-width: calc(100% - 24px); max-height: none; margin: 0 auto;
     flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px 8px; border-radius: 26px;
   }
   .st-shapes small { display: none; }
   .st-shape { width: 46px; height: 46px; border-radius: 15px; }
-  .st-hint { bottom: calc(var(--sab) + 206px); }
+  .st-hint { bottom: calc(var(--sab) + 96px + var(--bar-h, 112px)); }
 }
 
 /* ======================================================================== Gesten */

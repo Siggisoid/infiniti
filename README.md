@@ -19,6 +19,7 @@
   - Einstellungen
   - Anpassen
 - **Tutorial:** Beim ersten Start führt dich ein Tutorial Schritt für Schritt durch alles. Das Tutorial ist optional.
+- **Auch auf dem iPad:** Handsteuerung über die Frontkamera und volle Touch-Bedienung. Claude nutzt dort die Anmeldung deines Computers. Siehe [iPad](#ipad).
 - **Als App installierbar (PWA):** Nach dem ersten Besuch startet INFINITI auch ohne Internet. Handsteuerung, Klatschen und alle Apps laufen offline. Nur Claude und das Wort „Infiniti“ brauchen eine Verbindung, denn die Spracherkennung läuft über den Browser-Hersteller.
 
 ## Schnellstart (PC)
@@ -65,6 +66,8 @@ In Chrome oder Edge findest du rechts in der Adressleiste das Symbol **„App in
 - Vollbild: `F`
 - Zurück: `Esc` schließt das Menü, den Assistenten oder das vordere Fenster
 
+Die Finger-Gesten für Touch stehen im Abschnitt [iPad](#ipad).
+
 ## Claude verbinden
 
 Ohne Claude versteht der Assistent einfache Befehle wie Timer, Notizen, Apps öffnen oder Fotos. Mit Claude beantwortet er alles und kann die App verändern. Die Anmeldung läuft über die **Claude Console** auf platform.claude.com. Das ist ein eigenes Konto, getrennt von claude.ai. Die Nutzung wird dort abgerechnet.
@@ -91,7 +94,7 @@ Der Proxy läuft auf deinem PC. Er meldet sich bei Claude an, und der Browser si
    ```
 3. Öffne in INFINITI **Einstellungen → Claude**. Wähle **Lokaler Proxy** mit der Adresse `http://localhost:8787` und tippe auf **Verbindung testen**.
 
-Der Proxy nimmt nur Anfragen von `localhost:4173` und `localhost:5173` an. Weitere Adressen erlaubst du mit `INFINITI_ORIGINS=https://…`.
+Der Proxy nimmt nur Anfragen von `localhost:4173` und `localhost:5173` an. Weitere Adressen erlaubst du mit `INFINITI_ORIGINS=https://…`. Für das iPad brauchst du das nicht, siehe [iPad](#ipad).
 
 ### Weg 2: API-Schlüssel direkt in der App
 
@@ -116,15 +119,47 @@ Als Modell nutzt INFINITI standardmäßig Claude Opus 5.5. In den Einstellungen 
 |---|---|
 | Kein Kamerabild | Erlaube die Kamera in der Adressleiste. Öffne INFINITI über `localhost` oder `https://`. |
 | Hand wird nicht erkannt | Sorge für gutes Licht und etwas Abstand. Halte die Handfläche zur Kamera. Im Gesten-Trainer siehst du, was erkannt wird. |
-| „Infiniti“ wird nicht gehört | Spracherkennung gibt es in Chrome und Edge. Zweimal Klatschen funktioniert überall. Einmal klicken schaltet Ton und Mikrofon frei. |
+| „Infiniti“ wird nicht gehört | Spracherkennung gibt es in Chrome und Edge. Auf dem iPad hängt sie von Safari ab und klappt nicht immer zuverlässig. Zweimal Klatschen funktioniert überall. Einmal klicken oder tippen schaltet Ton und Mikrofon frei. |
 | Zweimal Klatschen wird nicht erkannt | Klatsche zweimal kräftig und kurz hintereinander, mit etwa einer halben Sekunde Abstand und einer kleinen Pause davor und danach. Stell unter **Einstellungen → Sprache & Zuhören** die Klatsch-Empfindlichkeit höher. Während du tippst, sprichst oder INFINITI Töne abspielt, pausiert die Erkennung kurz. So löst nichts aus Versehen aus. |
 | Der Assistent öffnet sich von allein | Stell die Klatsch-Empfindlichkeit niedriger. Du kannst „Zweimal klatschen“ unter **Einstellungen → Sprache & Zuhören** auch ausschalten. |
 | Eine Anpassung macht Probleme | Öffne die Seite mit `#safe` am Ende der Adresse, zum Beispiel `http://localhost:4173/#safe`. Dann laufen keine Anpassungen. |
-| Proxy: „Port 8787 ist schon belegt“ | Der Proxy läuft schon. Oder starte ihn auf einem anderen Port: `INFINITI_PROXY_PORT=8788 npm run proxy` |
+| Proxy: „Port 8787 ist schon belegt“ | Der Proxy läuft schon. Oder starte ihn auf einem anderen Port: `INFINITI_PROXY_PORT=8788 npm run proxy`. Für `npm run ipad` gibst du denselben Port an: `INFINITI_PROXY_PORT=8788 npm run ipad` |
+| iPad: Seite lädt nicht | iPad und Computer müssen im selben WLAN sein. Läuft `npm run ipad` noch? Manche Firewalls fragen beim ersten Start, ob Node.js Verbindungen annehmen darf: erlaube das. |
+| iPad: kein Kamerabild | Öffne INFINITI über die `https://`-Adresse aus `npm run ipad`, nicht über `http://`. Erlaube die Kamera, wenn Safari fragt. Unter **Einstellungen → Safari → Kamera** muss „Fragen“ oder „Erlauben“ stehen. |
+| iPad: „Der Computer antwortet nicht“ | `npm run ipad` und `npm run proxy` müssen auf dem Computer laufen. Hat der Computer eine neue IP-Adresse bekommen, scanne den Code noch einmal. |
 
 ## iPad
 
-Die PC-Version hat Vorrang. Die volle iPad-Unterstützung folgt als Nächstes. Touch-Bedienung ist schon eingebaut. Auf dem iPad braucht die Kamera eine `https://`-Adresse, zum Beispiel über GitHub Pages.
+INFINITI läuft auf dem iPad in Safari (iPadOS 16.4 oder neuer). Du steuerst es mit der Hand über die Frontkamera oder einfach mit den Fingern. Der Computer stellt die App im WLAN bereit, und das iPad nutzt dessen Claude-Anmeldung.
+
+### Starten
+
+1. Starte auf dem Computer im Projektordner:
+   ```bash
+   npm install
+   npm run ipad
+   ```
+   Im Terminal erscheint ein QR-Code.
+2. Für Claude: Starte in einem **zweiten Terminal** den Proxy mit `npm run proxy` (Anmeldung wie unter [Claude verbinden](#claude-verbinden)).
+3. Öffne auf dem iPad die Kamera-App und scanne den QR-Code. iPad und Computer müssen im selben WLAN sein.
+4. Safari warnt vor dem Zertifikat, weil es auf deinem Computer erstellt wurde. Tippe auf **Details einblenden**, dann auf **diese Website besuchen** und bestätige.
+
+Fertig: INFINITI zeigt „Mit dem Computer gekoppelt“. Fragen an Claude gehen jetzt über deinen Computer. Das iPad sieht nie einen Schlüssel. Der QR-Code enthält einen geheimen Kopplungscode. Ohne ihn lässt der Computer niemanden an Claude. Teile den Code deshalb nicht.
+
+- **Entkoppeln:** Einstellungen → Claude → **Entkoppeln**.
+- **Ohne Computer, offline und als App auf dem Home-Bildschirm** läuft INFINITI auf dem iPad erst, wenn es von einer echten `https://`-Adresse kommt, zum Beispiel über GitHub Pages. Dem selbst erstellten Zertifikat vertraut Safari dafür nicht.
+
+### Finger-Gesten
+
+| Geste | Was passiert |
+|---|---|
+| Lange auf den Hintergrund drücken | Öffnet das Menü. Finger auf eine App ziehen und loslassen öffnet sie. |
+| Mit zwei Fingern tippen | Ruft den Assistenten |
+| Zwei Finger auseinanderziehen oder drehen | Vergrößert Fenster, zoomt Zeichnungen, skaliert und dreht 3D-Objekte |
+| Titelleiste ziehen | Verschiebt ein Fenster. Die Ecke unten rechts ändert die Größe. |
+| Mehrere Finger gleichzeitig | Spielt in „Musik“ Akkorde auf den Pads |
+
+Die Handgesten funktionieren genauso wie am PC. Stell das iPad dafür so auf, dass die Frontkamera deine Hand sieht. Die Übersicht findest du auch in der App **Gesten**.
 
 ## Für Entwickler
 
@@ -143,4 +178,5 @@ Ordner:
 - `src/apps`: alle Apps
 - `src/tutorial`: Willkommensbildschirm und Tutorial
 - `server/claude-proxy.mjs`: lokaler Claude-Proxy
+- `server/ipad-plugin.mjs`: `npm run ipad`, also HTTPS im WLAN, QR-Code und die gekoppelte Weiterleitung zum Proxy
 - `tests`: Tests der Gesten- und Klatsch-Erkennung (`npm test`)

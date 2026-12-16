@@ -57,6 +57,14 @@ class Clap extends Emitter {
       return false;
     }
     this.stream = stream;
+    for (const t of stream.getAudioTracks()) {
+      t.addEventListener('ended', () => {
+        // the system took the microphone away (iPadOS in the background, a call): report it so it can come back
+        if (this.stream !== stream) return;
+        this.stop();
+        this.emit('lost');
+      });
+    }
     this.ctx = ctx;
     this.src = ctx.createMediaStreamSource(stream);
     const hp = ctx.createBiquadFilter();

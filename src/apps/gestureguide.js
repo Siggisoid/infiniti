@@ -11,6 +11,7 @@ import { settingSlider, settingToggle, settingSeg, row, sliderRow, btn } from '.
 import { sfx } from '../ui/sfx.js';
 import { clap } from '../assistant/clap.js';
 import { voice } from '../assistant/voice.js';
+import { coarsePointer } from '../core/platform.js';
 
 export const spec = { w: 840, h: 680, minW: 360, minH: 460 };
 
@@ -87,6 +88,18 @@ export function build(win, ctx) {
     row({ icon: 'eye', color: '#8e8e93', title: 'Hand-Skelett zeigen', control: settingToggle('showSkeleton', 'Hand-Skelett zeigen') }),
     row({ icon: 'info', color: '#ff375f', title: 'Gesten-Hinweise', sub: 'Kurze Einblendung, welche Geste erkannt wurde', control: settingToggle('gestureHints', 'Gesten-Hinweise') }),
   );
+  // ---------- touch (iPad): the finger gestures, as a quick reference ----------
+  const touch = coarsePointer ? [
+    h('div.h-sec', { text: 'Mit den Fingern' }),
+    h('div.group',
+      row({ icon: 'touch', color: '#0a84ff', title: 'Lange drücken', sub: 'Auf den Hintergrund: öffnet das Menü. Finger in eine Richtung ziehen, loslassen öffnet die App.' }),
+      row({ icon: 'sparkle', color: '#bf5af2', title: 'Mit zwei Fingern tippen', sub: 'Auf eine freie Stelle: ruft den Assistenten.' }),
+      row({ icon: 'scale', color: '#30d158', title: 'Zwei Finger auseinanderziehen oder drehen', sub: 'Vergrößert Fenster, zoomt Zeichnungen, skaliert und dreht 3D-Objekte.' }),
+      row({ icon: 'move', color: '#ff9f0a', title: 'Titelleiste ziehen', sub: 'Verschiebt ein Fenster. Die Ecke unten rechts ändert seine Größe.' }),
+      row({ icon: 'drum', color: '#ff375f', title: 'Mehrere Finger gleichzeitig', sub: 'Spielt in „Musik“ Akkorde auf den Pads.' }),
+    ),
+  ] : [];
+
   const reset = btn('Übungsstand zurücksetzen', () => {
     seen.clear();
     store.set('gest.seen', []);
@@ -98,6 +111,7 @@ export function build(win, ctx) {
     live,
     h('div.gg-head', h('div.h-sec', { text: 'Alle Gesten – probiere sie aus' }), progress),
     grid,
+    ...touch,
     h('div.h-sec', { text: 'Feinabstimmung' }),
     tune,
     h('div.gg-foot', reset),

@@ -319,11 +319,16 @@ class Assistant extends Emitter {
       } else {
         const sp = h('span.w', { text: w });
         sp.style.animationDelay = Math.min(600, (wi - kids.length) * 28) + 'ms';
-        this.replyEl.append(sp);
+        // real spaces between the words, so copying and screen readers get proper text
+        this.replyEl.append(sp, ' ');
       }
       wi++;
     }
-    while (kids.length > wi) kids[kids.length - 1].remove();
+    while (kids.length > wi) {
+      const last = kids[kids.length - 1];
+      if (last.nextSibling?.nodeType === 3) last.nextSibling.remove();
+      last.remove();
+    }
     this.replyEl.classList.toggle('long', wi > 40);
   }
 

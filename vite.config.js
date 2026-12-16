@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { ipadServer } from './server/ipad-plugin.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -35,13 +36,36 @@ function serviceWorkerManifest() {
   };
 }
 
-export default defineConfig({
+// Hover effects only where a pointer can hover: on a touch screen (iPad) a tapped button would otherwise
+// stay "hovered" until the next tap elsewhere. The .vhover twins (the hand cursor) keep working everywhere.
+function hoverOnlyWithMouse() {
+  const wrapped = (rule) => {
+    for (let p = rule.parent; p; p = p.parent) if (p.type === 'atrule' && /\(hover:\s*hover\)/.test(p.params)) return true;
+    return false;
+  };
+  return {
+    postcssPlugin: 'infiniti-hover-media',
+    Rule(rule, { AtRule }) {
+      if (!rule.selector.includes(':hover') || wrapped(rule)) return;
+      const hover = rule.selectors.filter((s) => s.includes(':hover'));
+      const rest = rule.selectors.filter((s) => !s.includes(':hover'));
+      const media = new AtRule({ name: 'media', params: '(hover: hover)' });
+      media.append(rule.clone({ selectors: hover }));
+      rule.after(media);
+      if (rest.length) rule.selectors = rest;
+      else rule.remove();
+    },
+  };
+}
+hoverOnlyWithMouse.postcss = true;
+
+export default defineConfig(({ mode }) => ({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   server: { port: 5173 },
-  preview: { port: 4173 },
+  preview: { port: mode === 'ipad' ? 4174 : 4173 },
   build: {
     // Chrome/Edge 111+, Firefox 114+, Safari 16.4+ (iPadOS 16.4+)
     target: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],
@@ -49,7 +73,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 1600,
     sourcemap: false,
   },
+  css: { postcss: { plugins: [hoverOnlyWithMouse()] } },
   // the hand-tracking worker imports MediaPipe as an ES module
   worker: { format: 'es' },
-  plugins: [serviceWorkerManifest()],
-});
+  // `npm run ipad`: HTTPS in the home network, a QR code and the paired path to the Claude proxy
+  plugins: [serviceWorkerManifest(), ...(mode === 'ipad' ? ipadServer() : [])],
+}));

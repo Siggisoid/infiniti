@@ -48,6 +48,8 @@ class Tracker extends Emitter {
     this.lastVideoTime = -1;
     this.avgMs = 0;
     this.skip = 0;
+    this.lost = 0; // worker frames that never came back, in a row
+    this.bitmapFails = 0;
     this._syncOpts();
     settings.on('change', () => this._syncOpts());
     addEventListener('resize', () => this._view());
@@ -195,8 +197,31 @@ class Tracker extends Emitter {
     this.mode = 'page';
   }
 
+  /** The worker cannot get frames (or stopped answering): carry on with the model on the page. */
+  async _workerToPage(reason) {
+    if (this.mode !== 'worker' || this.switching) return;
+    this.switching = true;
+    console.warn('[hands] Worker liefert keine Ergebnisse, erkenne auf der Seite:', reason);
+    try {
+      this.worker.terminate();
+    } catch {}
+    this.worker = null;
+    this.inflight = false;
+    try {
+      const [model, base] = await Promise.all([this._fetchModel(), this._wasmBase()]);
+      await this._loadOnPage(model, base);
+    } catch (e) {
+      console.error('[hands] Erkennung auf der Seite fehlgeschlagen', e);
+      this._setStatus('error');
+    }
+    this.switching = false;
+  }
+
   _onWorker(m) {
     if (m?.type !== 'result') return;
+    this.lastResultAt = performance.now();
+    this.bitmapFails = 0;
+    this.lost = 0;
     this.inflight = false;
     this.avgMs = this.avgMs * 0.9 + m.ms * 0.1;
     if (m.res && this.running) this.engine.process(m.res, m.t);
@@ -241,6 +266,7 @@ class Tracker extends Emitter {
   stop() {
     this.running = false;
     this.inflight = false;
+    this.lost = 0;
     this.engine.clear();
     if (this.status === 'running') this._setStatus('ready');
   }
@@ -253,8 +279,13 @@ class Tracker extends Emitter {
       this.stop();
       return;
     }
-    // worker: one frame at a time; a frame that got lost is given up after a second
-    if (this.inflight && performance.now() - this.inflightAt > 1000) this.inflight = false;
+    // worker: one frame at a time; a frame that got lost is given up after a second,
+    // and a worker that keeps losing them (crashed, out of memory) is replaced by the page
+    if (this.inflight && performance.now() - this.inflightAt > 1000) {
+      this.inflight = false;
+      // (before the first answer the GPU may still be compiling its shaders: give it longer)
+      if (++this.lost >= (this.lastResultAt ? 6 : 20)) this._workerToPage('keine Antwort');
+    }
     if (this.worker && v.readyState >= 2 && v.currentTime !== this.lastVideoTime && !document.hidden && !this.inflight) {
       this.lastVideoTime = v.currentTime;
       if (v.videoWidth !== this.engine.view.vw || v.videoHeight !== this.engine.view.vh) this._view();
@@ -268,11 +299,19 @@ class Tracker extends Emitter {
             this.inflight = false;
             return;
           }
+          if (!this.worker) {
+            bitmap.close();
+            return;
+          }
           this.worker.postMessage({ type: 'frame', bitmap, t }, [bitmap]);
         },
-        () => (this.inflight = false),
+        (e) => {
+          this.inflight = false;
+          // some browsers cannot copy video frames into a bitmap: detect on the page instead
+          if (++this.bitmapFails >= 20) this._workerToPage(e?.message || 'createImageBitmap');
+        },
       );
-    } else if (!this.worker && v.readyState >= 2 && v.currentTime !== this.lastVideoTime && !document.hidden) {
+    } else if (!this.worker && this.landmarker && v.readyState >= 2 && v.currentTime !== this.lastVideoTime && !document.hidden) {
       this.lastVideoTime = v.currentTime;
       if (this.skip > 0) this.skip--;
       else {

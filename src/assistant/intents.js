@@ -78,8 +78,10 @@ export function parseLocal(text, apps) {
   const has = (re) => re.test(n);
 
   if (/^(stopp?|stop|abbrechen|ruhe|sei still|danke( schoen)?|tschuess|ende|fertig|schliessen|nichts)$/.test(n)) return { type: 'dismiss' };
-  if (has(/\b(wie spaet|uhrzeit|wie viel uhr|wieviel uhr)\b/)) return { type: 'time' };
-  if (has(/\b(welcher tag|welches datum|der wievielte|heutiges datum|welchen tag)\b/)) return { type: 'date' };
+  // only the plain question: "in Tokio", "in drei Wochen", "wenn …" need Claude
+  const plain = !has(/\b(in|im|nach|bei|zeitzone|wenn|falls|vor|seit|bis|morgen|gestern|uebermorgen)\b/);
+  if (plain && has(/\b(wie spaet|uhrzeit|wie viel uhr|wieviel uhr)\b/)) return { type: 'time' };
+  if (plain && has(/\b(welcher tag|welches datum|der wievielte|heutiges datum|welchen tag)\b/)) return { type: 'date' };
 
   // timers
   if (has(/\b(timer|wecker|countdown|erinner)/) || has(/^stell\w* .*(minute|sekunde|stunde)/)) {

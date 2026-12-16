@@ -4,6 +4,8 @@ const ua = navigator.userAgent || '';
 export const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 export const isIOS = /iPhone|iPod/.test(ua) || isIPad;
 export const isTouch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+/** The main pointer is a finger (iPad, phones), not a mouse or trackpad (also on touch-screen laptops). */
+export const coarsePointer = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)').matches : isTouch;
 export const isStandalone =
   (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 

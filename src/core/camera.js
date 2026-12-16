@@ -85,9 +85,23 @@ class Camera extends Emitter {
     });
     this.active = true;
     v.classList.add('on');
-    for (const tr of this.stream.getVideoTracks()) tr.addEventListener('ended', () => this.stop());
+    const stream = this.stream;
+    for (const tr of stream.getVideoTracks()) {
+      tr.addEventListener('ended', () => {
+        // the system took the camera away (iPadOS in the background, another app): report it so it can come back
+        if (this.stream !== stream) return;
+        this.stop();
+        this.emit('lost');
+      });
+    }
     this.emit('state', this);
     return true;
+  }
+
+  /** After the app was in the background: a video the system paused plays again. */
+  resume() {
+    const v = this.video;
+    if (this.active && v?.paused) v.play().catch(() => {});
   }
 
   stop() {

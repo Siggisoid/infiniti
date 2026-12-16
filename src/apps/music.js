@@ -386,26 +386,28 @@ export function build(win, ctx, opts = {}) {
     clearTimeout(b._t);
     b._t = setTimeout(() => b.classList.remove('hit'), 420);
   }
-  let lastPad = null;
+  const lastPad = new Map(); // finger (or hand) -> the pad under it, so sliding plays each new pad once
   const padAt = (p, first) => {
     let el = first && p.src === 'hand' ? input.hand.target : null;
     if (!el || !padGrid.contains(el)) el = document.elementFromPoint(p.x, p.y);
     return el?.closest?.('.pd') || null;
   };
   input.bind(padGrid, {
+    multi: true, // several fingers at once: chords on a touch screen
     down: (p) => {
-      lastPad = padAt(p, true);
-      hit(lastPad);
+      const b = padAt(p, true);
+      lastPad.set(p.id, b);
+      hit(b);
     },
     move: (p) => {
       const b = padAt(p, false);
-      if (b && b !== lastPad) {
-        lastPad = b;
+      if (b && b !== lastPad.get(p.id)) {
+        lastPad.set(p.id, b);
         hit(b);
       }
     },
-    up: () => (lastPad = null),
-    cancel: () => (lastPad = null),
+    up: (p) => lastPad.delete(p.id),
+    cancel: (info) => (info?.id != null ? lastPad.delete(info.id) : lastPad.clear()),
   });
   const soundSeg = segmented([{ value: 'glas', label: 'Glas' }, { value: 'synth', label: 'Synth' }, { value: 'pluck', label: 'Zupfen' }], kind, (v) => {
     kind = v;

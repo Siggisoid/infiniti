@@ -15,7 +15,7 @@ import { status } from './core/status.js';
 import { camera } from './core/camera.js';
 import { tracker } from './core/tracker.js';
 import { input } from './core/input.js';
-import { inClaude, isTouch, motionQuery } from './core/platform.js';
+import { inClaude, coarsePointer, motionQuery } from './core/platform.js';
 import { mods } from './core/mods.js';
 import { Wheel } from './ui/wheel.js';
 import { ControlCenter } from './ui/cc.js';
@@ -88,6 +88,8 @@ cc.onListenChip = () => {
   voice.kick();
   startClap();
 };
+// narrow screens (iPad in Split View): the control center sits at the bottom (cc.css), the wheel opens above it
+wheel.floor = () => (innerWidth <= 760 ? cc.panel.offsetTop - 12 : innerHeight);
 
 function wheelItems() {
   return apps.all().map((a) => ({
@@ -250,7 +252,8 @@ input.zoomProvider = (z) => {
   }
   const im = wm.immersive;
   if (im?.api?.zoom) return im.api.zoom(z);
-  return wm.zoomHandler();
+  // two hands may zoom the window in front from anywhere; two fingers only what lies between them
+  return z?.src === 'touch' ? null : wm.zoomHandler();
 };
 
 const isEditable = (el) => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset)$/i.test(el.type)) || el.isContentEditable);
@@ -309,20 +312,52 @@ addEventListener('keydown', (e) => {
 });
 
 function toggleFullscreen() {
+  const d = document, el = d.documentElement;
   try {
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
+    // Safari on iPad only knows the prefixed versions before iPadOS 16.4
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {});
+    else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el, { navigationUI: 'hide' })?.catch?.(() => {});
   } catch {}
 }
+
+// ---------------------------------------------------------------- touch screens (iPad)
+// Safari's own pinch zoom must never scale the page: two fingers belong to the app (windows, drawings, 3D objects)
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+// the on-screen keyboard covers the lower part of the screen: --kb lifts what sits at the bottom (the assistant's input bar)
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  let kbPx = 0;
+  const onViewport = () => {
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    const px = kb > 40 && vv.scale < 1.05 ? kb : 0;
+    if (px === kbPx) return;
+    kbPx = px;
+    root.style.setProperty('--kb', px + 'px');
+    root.classList.toggle('kb', px > 0);
+  };
+  vv.addEventListener('resize', onViewport);
+  vv.addEventListener('scroll', onViewport);
+}
+// browsers without overflow: clip can still scroll the root to show a focused field: snap it back
+root.addEventListener('scroll', () => { if (root.scrollTop || root.scrollLeft) root.scrollTo(0, 0); });
+// Safari scrolls the page to show a focused field and does not always scroll it back
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (!isEditable(document.activeElement) && (scrollX || scrollY)) scrollTo(0, 0);
+}, 80));
 
 // ---------------------------------------------------------------- unlocking audio and speech
 let unlocked = false;
 const unlockPill = h('button.unlock.glass', { hidden: true, 'aria-label': 'Ton und Sprache aktivieren' },
-  h('span.dot'), h('span', { text: 'Einmal klicken, um Ton und Sprache zu aktivieren' }));
+  h('span.dot'), h('span', { text: coarsePointer ? 'Einmal tippen, um Ton und Sprache zu aktivieren' : 'Einmal klicken, um Ton und Sprache zu aktivieren' }));
 ui.append(unlockPill);
 /** Browsers only allow audio, speech and the microphone after a real click or key press. */
 function unlock() {
-  if (unlocked) return;
+  if (unlocked) {
+    // the system may have suspended audio since (iPadOS after the background, a call): the next gesture resumes it
+    if (!sfx.unlocked) sfx.unlock();
+    return;
+  }
   unlocked = true;
   sfx.unlock();
   tts.unlock();
@@ -333,7 +368,13 @@ function unlock() {
     setTimeout(() => (unlockPill.hidden = true), 500);
   }
 }
-document.addEventListener('pointerdown', (e) => e.isTrusted && unlock(), { capture: true });
+// iPad and iPhone accept the end of a touch (touchend, click) as such a gesture, but not the moment a finger
+// lands: touches therefore unlock when the finger lifts, mouse and pen right away.
+const unlockOn = (e) => {
+  if (!e.isTrusted || (e.type === 'pointerdown' && e.pointerType === 'touch')) return;
+  unlock();
+};
+for (const type of ['pointerdown', 'touchend', 'click']) document.addEventListener(type, unlockOn, { capture: true, passive: true });
 
 // ---------------------------------------------------------------- camera, hands, listening
 async function startCamera() {
@@ -386,6 +427,28 @@ function startClap() {
   if (settings.get('listen') && settings.get('clap') && clap.supported) clap.start();
   else clap.stop();
 }
+// ---------------------------------------------------------------- back from the background
+// iPadOS ends camera and microphone while INFINITI is in the background or another app takes them (other
+// systems sometimes do the same). As soon as INFINITI is visible again, everything that should run returns.
+let reviveT = 0;
+function revive() {
+  if (document.hidden) return;
+  if (settings.get('cameraOn')) {
+    if (camera.active) camera.resume();
+    else if (!camera.starting) startCamera();
+  }
+  if (settings.get('listen') && settings.get('clap') && !clap.running) startClap();
+  if (settings.get('listen')) voice.kick();
+}
+const reviveSoon = () => {
+  clearTimeout(reviveT);
+  reviveT = setTimeout(revive, 600);
+};
+document.addEventListener('visibilitychange', reviveSoon);
+addEventListener('pageshow', (e) => e.persisted && reviveSoon());
+camera.on('lost', reviveSoon);
+clap.on('lost', reviveSoon);
+
 const syncMicDot = () => pdots.querySelector('.mic').classList.toggle('on', voice.state === 'on' || status.get('clap') === 'on');
 voice.on('state', syncMicDot);
 status.on('change:clap', syncMicDot);
@@ -416,10 +479,12 @@ let hintGone = false;
 function updateHint() {
   if (hintGone) return;
   const handOn = status.get('hand') === 'visible' || status.get('hand') === 'ready';
-  const html = handOn
-    ? '<b>Daumen + Mittelfinger</b> zusammen öffnet das Menü'
-    : isTouch
-      ? '<b>Lange auf den Hintergrund drücken</b> öffnet das Menü'
+  const html = coarsePointer
+    ? handOn
+      ? '<b>Lange drücken</b> oder <b>Daumen + Mittelfinger</b> öffnet das Menü'
+      : '<b>Lange auf den Hintergrund drücken</b> öffnet das Menü'
+    : handOn
+      ? '<b>Daumen + Mittelfinger</b> zusammen öffnet das Menü'
       : '<b>Rechtsklick</b> oder <b>Leertaste</b> öffnet das Menü';
   if (hint._html !== html) {
     hint._html = html;
@@ -787,12 +852,28 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !inClaude() && /^htt
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('[sw]', e)));
 }
 
+// ---------------------------------------------------------------- pairing (npm run ipad)
+// The QR code of `npm run ipad` opens the app with #pair=<code>: from then on Claude runs through the proxy on
+// that computer and its sign-in. The device keeps only this code, which works nowhere else.
+function takePairing() {
+  const m = /^#(?:.*&)?pair=([\w-]{32,})(?:&|$)/.exec(location.hash);
+  if (!m) return false;
+  settings.set('pairToken', m[1]);
+  settings.set('proxyUrl', new URL('./claude', location.href).href);
+  settings.set('claudeVia', 'proxy');
+  // the code does not belong in the address bar, bookmarks or the home screen icon
+  history.replaceState(history.state, '', location.pathname + location.search);
+  return true;
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
+  const paired = takePairing();
   applyLook();
   ambient.start();
   tutorial.init(ui, ctx);
   await Promise.all([ai.init().catch((e) => console.warn('[ai]', e)), tts.init().catch(() => {})]);
+  if (paired) toast('Mit dem Computer gekoppelt: Claude nutzt dessen Anmeldung', { icon: 'link', ms: 5000 });
   mods.init({
     apps, wm, toast,
     speak: (t) => tts.speak(t),

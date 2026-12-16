@@ -57,7 +57,8 @@ svg { display: block; flex: none; }
 :focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 80%, white); outline-offset: 3px; }
 .reduce *, .reduce *::before, .reduce *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 
-#app { position: fixed; inset: 0; overflow: hidden; isolation: isolate; }
+/* clip, not hidden: a hidden box can still be scrolled by focus or the on-screen keyboard, which would shift the whole UI */
+#app { position: fixed; inset: 0; overflow: hidden; overflow: clip; isolation: isolate; }
 #bg { position: absolute; inset: 0; z-index: 0; background: #000; }
 #cam {
   position: absolute; inset: 0; width: 100%; height: 100%;

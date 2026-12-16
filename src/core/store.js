@@ -69,6 +69,7 @@ export const DEFAULTS = {
   apiKey: '',
   claudeVia: 'key', // key | proxy
   proxyUrl: 'http://localhost:8787',
+  pairToken: '', // from the QR code of `npm run ipad`: lets this device use the computer's proxy
   model: 'claude-opus-5-5',
   aiMode: 'fast', // fast | smart
   // look

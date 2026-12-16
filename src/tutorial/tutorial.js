@@ -3,7 +3,7 @@
 import { h } from '../core/util.js';
 import { settings, store } from '../core/store.js';
 import { status } from '../core/status.js';
-import { isTouch } from '../core/platform.js';
+import { coarsePointer } from '../core/platform.js';
 import { ic } from '../ui/icons.js';
 import { handSVG, twoHandsSVG } from '../ui/handart.js';
 import { sfx } from '../ui/sfx.js';
@@ -22,7 +22,7 @@ function orbSVG(c1 = '#c9d4ff', c2 = '#6b5cff') {
 const INFINITY_PATH = 'M60 30C47 10 18 10 18 30s29 20 42 0 42-20 42 0-29 20-42 0z';
 
 // Which way of using the app the alternative hints talk about.
-const alt = (o) => (isTouch ? o.touch : o.mouse);
+const alt = (o) => (coarsePointer ? o.touch : o.mouse);
 
 /**
  * Steps. enter(t) registers listeners and returns a list of functions that remove them;
@@ -113,7 +113,7 @@ const STEPS = [
     id: 'grab',
     title: 'Greifen mit der Faust',
     text: 'Mach über einem Fenster eine Faust und bewege sie: Das Fenster folgt dir. Näher zur Kamera macht es größer, weiter weg kleiner.',
-    alt: { mouse: 'Mit der Maus: an der Leiste unter dem Fenster ziehen.', touch: 'Mit Touch: an der Leiste unter dem Fenster ziehen.' },
+    alt: { mouse: 'Mit der Maus: an der Titelleiste oder der Leiste unter dem Fenster ziehen.', touch: 'Mit Touch: an der Titelleiste oder der Leiste unter dem Fenster ziehen.' },
     art: () => handSVG('fist'),
     hot: '#30d158',
     gesture: 'fist',
@@ -172,7 +172,7 @@ const STEPS = [
     id: 'studio',
     title: '3D-Objekte greifen',
     text: 'Im 3D Studio greifst du Objekte mit der Faust. Bewege die Faust zum Verschieben und dreh dein Handgelenk, um das Objekt zu drehen.',
-    alt: { mouse: 'Mit der Maus: Objekt anklicken und ziehen. Das Mausrad zoomt.', touch: 'Mit Touch: Objekt antippen und ziehen. Unten wählst du Bewegen, Drehen oder Größe.' },
+    alt: { mouse: 'Mit der Maus: Objekt anklicken und ziehen. Das Mausrad zoomt.', touch: 'Mit Touch: Objekt antippen und ziehen. Mit zwei Fingern drehst und skalierst du es.' },
     art: () => handSVG('fist'),
     hot: '#ff453a',
     extra: (t) => (t.ctx.wm.immersive?.app === 'studio' ? [] : [t.button('3D Studio öffnen', 'cube', () => t.openStudio())]),
@@ -185,7 +185,7 @@ const STEPS = [
     id: 'zoom',
     title: 'Zwei Hände',
     text: 'Tippe mit beiden Händen Daumen und Zeigefinger zusammen und zieh sie auseinander: Fenster und Objekte werden größer. Drehen geht genauso.',
-    alt: { mouse: 'Ohne Hände: Fenster an der Ecke unten rechts größer ziehen.', touch: 'Ohne Hände: Fenster an der Ecke unten rechts größer ziehen.' },
+    alt: { mouse: 'Ohne Hände: Fenster an der Ecke unten rechts größer ziehen.', touch: 'Mit Touch: zwei Finger auf ein Fenster oder Objekt legen und auseinanderziehen oder drehen.' },
     art: () => twoHandsSVG(),
     hot: '#64d2ff',
     gesture: 'zoom',
@@ -366,7 +366,7 @@ class Tutorial {
     const txt = h('div.tut-txt',
       h('h3.tut-title', { text: s.title }),
       h('p.tut-text', { text: s.text }),
-      s.alt ? h('p.tut-alt', { html: (isTouch ? ic.touch : ic.pointer) + `<span></span>` }) : null,
+      s.alt ? h('p.tut-alt', { html: (coarsePointer ? ic.touch : ic.pointer) + `<span></span>` }) : null,
       this.liveEl);
     if (s.alt) txt.querySelector('.tut-alt span').textContent = alt(s.alt);
     const content = h('div.tut-content', this.artEl, txt);

@@ -99,7 +99,19 @@ export function build(win, ctx, opts = {}) {
     settings.set('proxyUrl', proxyField.value.trim());
     runTest();
   }, 'primary', 'link');
+  // paired by the QR code of `npm run ipad`: Claude runs through that computer's proxy and sign-in
+  const unpair = btn('Entkoppeln', () => {
+    settings.set('pairToken', '');
+    settings.set('proxyUrl', 'http://localhost:8787');
+    settings.set('claudeVia', 'key');
+    proxyField.value = settings.get('proxyUrl');
+    testOut.textContent = 'Entkoppelt.';
+    testOut.className = 'se-test';
+  }, 'lq', 'close');
+  const pairNote = note('Gekoppelt mit dem Computer, auf dem „npm run ipad“ läuft: Claude nutzt dessen Anmeldung, dieses Gerät hat keinen Schlüssel. Dort muss zusätzlich „npm run proxy“ laufen.');
+  const pairBox = h('div', pairNote, h('div.se-btns', unpair));
   const proxyBox = h('div.se-box',
+    pairBox,
     h('div.se-field', proxyField),
     h('div.se-btns', testProxy),
     note('Der Proxy meldet sich auf deinem Computer bei Claude an – der Browser sieht nie einen Schlüssel. Starte ihn in einem zweiten Terminal im Projektordner:'),
@@ -139,13 +151,14 @@ export function build(win, ctx, opts = {}) {
     const via = settings.get('claudeVia');
     stCard.classList.toggle('ok', !!p);
     stIco.innerHTML = p ? ic.check : ic.link;
-    stTitle.textContent = p === 'claude' ? 'Verbunden mit deinem Claude-Konto' : p ? (ai.viaProxy ? 'Verbunden über den lokalen Proxy' : 'Mit API-Schlüssel verbunden') : 'Claude ist nicht verbunden';
+    stTitle.textContent = p === 'claude' ? 'Verbunden mit deinem Claude-Konto' : p ? (ai.pairedProxy ? 'Verbunden über deinen Computer' : ai.viaProxy ? 'Verbunden über den lokalen Proxy' : 'Mit API-Schlüssel verbunden') : 'Claude ist nicht verbunden';
     stSub.textContent = p ? 'Der Assistent beantwortet alles und kann die App verändern.' : 'Ohne Claude versteht der Assistent nur einfache Befehle (Timer, Notizen, Apps öffnen …).';
     keyBox.hidden = via !== 'key';
     proxyBox.hidden = via !== 'proxy';
+    pairBox.hidden = !ai.pairedProxy;
     ctx.input.invalidate();
   }
-  offs.push(settings.on('change:claudeVia', render), settings.on('change:apiKey', render), status.on('change:claude', render));
+  offs.push(settings.on('change:claudeVia', render), settings.on('change:apiKey', render), settings.on('change:pairToken', render), status.on('change:claude', render));
 
   // ================= Hand =================
   section('hand',

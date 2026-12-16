@@ -102,6 +102,7 @@ class WindowManager extends Emitter {
     addEventListener('resize', () => {
       for (const w of this.list) if (w.kind === 'window') {
         w.resize(w.w, w.h);
+        this.fit(w);
         this.settle(w, false);
       }
     });
@@ -194,7 +195,7 @@ class WindowManager extends Emitter {
     w.wrap.addEventListener('pointerdown', () => this.focus(w), true);
 
     let st = null;
-    input.bind(grab, {
+    const drag = {
       down: () => {
         this.focus(w);
         st = { x: w.x, y: w.y };
@@ -212,7 +213,10 @@ class WindowManager extends Emitter {
         st = null;
         this.settle(w);
       },
-    });
+    };
+    input.bind(grab, drag);
+    // the title bar moves the window too (finger or mouse); its own buttons stay buttons
+    input.bind(head, { ...drag, skip: 'button, input, textarea, a, [role=switch], .sl' });
     let rs = null;
     input.bind(rz, {
       down: () => {
@@ -241,13 +245,15 @@ class WindowManager extends Emitter {
 
     // initial position: remembered, else centered with a small cascade
     w.resize(w.w, w.h);
+    // the first window sits in the middle, further ones cascade down and to the right
     const n = this.windows.length % 5;
     let x = saved?.x, y = saved?.y;
     if (x == null || this.windows.some((o) => Math.abs(o.x - x) < 8 && Math.abs(o.y - y) < 8)) {
-      x = (innerWidth - w.w) / 2 + (n - 2) * 26;
-      y = Math.max(M + safeTop(), (innerHeight - w.h - ORN) / 2 + (n - 2) * 22);
+      x = (innerWidth - w.w) / 2 + n * 28;
+      y = Math.max(M + safeTop(), (innerHeight - w.h - ORN) / 2 + n * 24);
     }
     w.moveTo(x, y);
+    this.fit(w);
     this.settle(w, false);
   }
 
@@ -353,6 +359,22 @@ class WindowManager extends Emitter {
     this.focus(target, true);
     springAnimate(target.win, [{ transform: `translateX(${dir > 0 ? -40 : 40}px) scale(0.94)` }, { transform: 'none' }], { stiffness: 220, damping: 20 });
     return target;
+  }
+
+  /**
+   * Fully on screen where the window fits: new windows and after the screen turned (iPad upright).
+   * settle() alone still lets the user push a window partly aside.
+   */
+  fit(w) {
+    if (w.kind !== 'window') return;
+    const s = w.scale, vw = innerWidth, vh = innerHeight;
+    const top = M + safeTop();
+    // the window scales around its own center; the close button and grab bar hang below it, the resize arc right of it
+    const loX = M - (w.w * (1 - s)) / 2, hiX = vw - M - 8 - (w.w * (1 + s)) / 2;
+    const loY = top - (w.h * (1 - s)) / 2, hiY = vh - M - (w.h * (1 + s)) / 2 - ORN * s;
+    const x = loX <= hiX ? clamp(w.x, loX, hiX) : (vw - w.w) / 2;
+    const y = loY <= hiY ? clamp(w.y, loY, hiY) : loY;
+    if (Math.abs(x - w.x) >= 0.5 || Math.abs(y - w.y) >= 0.5) w.moveTo(x, y);
   }
 
   /** Keep a window reachable on screen. */

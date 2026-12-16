@@ -9,7 +9,12 @@ const TSEL = 'button:not([disabled]), [data-t], input:not([type=hidden]):not([di
 const CONNECTIONS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
 
 function findBound(el) {
-  for (let n = el; n && n !== document.body; n = n.parentElement) if (n.__vp) return n;
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (!n.__vp) continue;
+    // a surface may leave its own controls to themselves (the buttons in a window's title bar)
+    const own = n.__vp.skip && el.closest(n.__vp.skip);
+    return own && n.contains(own) ? null : n;
+  }
   return null;
 }
 function isEditable(el) {
@@ -33,6 +38,8 @@ class Input extends Emitter {
     this.press = null; // active press (hand or native)
     this.grab = null; // active grab handler
     this.zoomActive = false;
+    this.multi = new Map(); // extra finger presses on surfaces that take several at once (music pads)
+    this.nPinch = null; // two-finger pinch on a touch screen
     this.grabProvider = null; // fn(x,y) -> handler {move, end} | null
     this.zoomProvider = null; // fn() -> handler {start, move, end} | null
     this.wheel = null; // set by main
@@ -79,9 +86,20 @@ class Input extends Emitter {
     document.addEventListener('contextmenu', (e) => {
       if (isEditable(e.target)) return;
       e.preventDefault();
+      // a long press on a touch screen also fires contextmenu: the pointer code already handles it (bgHold)
+      if (e.pointerType === 'touch' || this.touches.size || performance.now() - this.lastTouchT < 800) return;
       this.emit('context', e.clientX, e.clientY);
     });
     this.touches = new Map();
+    this.lastTouchT = -1e9;
+    // the finger that ends a long press may still "click" on release: that must not hit the wheel that opened under it
+    this._eatClickT = -1e9;
+    document.addEventListener('click', (e) => {
+      if (e.pointerType === 'mouse' || performance.now() - this._eatClickT > 600) return;
+      this._eatClickT = -1e9;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
     this._raf();
   }
 
@@ -285,7 +303,7 @@ class Input extends Emitter {
   }
 
   _pt(pr) {
-    return { x: pr.x, y: pr.y, x0: pr.x0, y0: pr.y0, dx: pr.x - pr.x0, dy: pr.y - pr.y0, src: pr.src, moved: pr.moved };
+    return { x: pr.x, y: pr.y, x0: pr.x0, y0: pr.y0, dx: pr.x - pr.x0, dy: pr.y - pr.y0, src: pr.src, moved: pr.moved, id: pr.id };
   }
 
   _menuDown(p) {
@@ -363,16 +381,32 @@ class Input extends Emitter {
   // ---------- native pointers ----------
   _nDown(e) {
     this.emit('nativeDown', e);
+    const bound = findBound(e.target);
     if (e.pointerType === 'touch') {
-      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), moved: false });
+      // "free": not on a control or a drag surface, so two such fingers tapping together open the assistant
+      const free = !bound?.__vp.multi && !e.target.closest('button, input, textarea, a, [role=switch], .sl');
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, t: performance.now(), moved: false, free });
       if (this.touches.size === 2) {
-        this._twoTap = performance.now();
+        this._twoTap = [...this.touches.values()].every((t) => t.free) ? performance.now() : 0;
         this._cancelHold();
-      }
+      } else this._twoTap = 0;
     }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (this.wheel?.tracking) return;
-    const bound = findBound(e.target);
+    // another finger on a surface that plays several notes at once is a press of its own (chords on the pads)
+    if (e.pointerType === 'touch' && bound?.__vp.multi && this.press && this.press.src !== 'hand' && this.press.bound === bound && this.press.id !== e.pointerId) {
+      e.preventDefault();
+      const pr = { src: 'touch', id: e.pointerId, el: bound, bound, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() };
+      this.multi.set(e.pointerId, pr);
+      bound.__vp.down?.(this._pt(pr));
+      return;
+    }
+    // two fingers: pinch to resize windows, zoom drawings, scale and turn 3D objects
+    if (e.pointerType === 'touch' && this.touches.size === 2 && !this.multi.size && this._pinchBegin()) {
+      if (!isEditable(e.target)) e.preventDefault();
+      return;
+    }
+    if (this.nPinch) return;
     if (bound) {
       if (!isEditable(e.target)) e.preventDefault();
       const pr = { src: e.pointerType || 'mouse', id: e.pointerId, el: bound, bound, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, t0: performance.now() };
@@ -401,9 +435,61 @@ class Input extends Emitter {
     this.bgHold = null;
   }
 
+  /** Two fingers touch: hand the gesture to whatever lies between them (window, drawing, 3D object). */
+  _pinchBegin() {
+    if (this.zoomActive || this.grab) return false;
+    const ids = [...this.touches.keys()];
+    const [a, b] = ids.map((id) => this.touches.get(id));
+    const center = { x: (a.cx + b.cx) / 2, y: (a.cy + b.cy) / 2 };
+    const z0 = { center, points: [{ x: a.cx, y: a.cy }, { x: b.cx, y: b.cy }], src: 'touch' };
+    const handler = this.zoomProvider?.(z0);
+    if (!handler) return false;
+    // the first finger's press (a stroke, a drag) becomes part of the pinch
+    const pr = this.press;
+    if (pr && pr.src !== 'hand') {
+      this.press = null;
+      pr.bound.classList.remove('vpress');
+      pr.bound.__vp.cancel?.({ pinch: true, id: pr.id });
+    }
+    this._cancelHold();
+    this.nPinch = { ids, d0: Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy)), a0: Math.atan2(b.cy - a.cy, b.cx - a.cx), c0: center };
+    this.zoomActive = handler;
+    handler.start?.(z0);
+    return true;
+  }
+
+  _pinchMove() {
+    const np = this.nPinch;
+    const [a, b] = np.ids.map((id) => this.touches.get(id));
+    if (!a || !b) return;
+    const center = { x: (a.cx + b.cx) / 2, y: (a.cy + b.cy) / 2 };
+    let rotation = Math.atan2(b.cy - a.cy, b.cx - a.cx) - np.a0;
+    while (rotation > Math.PI) rotation -= 2 * Math.PI;
+    while (rotation < -Math.PI) rotation += 2 * Math.PI;
+    const scale = Math.hypot(b.cx - a.cx, b.cy - a.cy) / np.d0;
+    this.zoomActive?.move?.({ scale, rotation, center, dx: center.x - np.c0.x, dy: center.y - np.c0.y, src: 'touch' });
+  }
+
   _nMove(e) {
     const tch = this.touches.get(e.pointerId);
-    if (tch && Math.hypot(e.clientX - tch.x, e.clientY - tch.y) > 10) tch.moved = true;
+    if (tch) {
+      tch.cx = e.clientX;
+      tch.cy = e.clientY;
+      if (Math.hypot(e.clientX - tch.x, e.clientY - tch.y) > 10) tch.moved = true;
+    }
+    if (this.nPinch?.ids.includes(e.pointerId)) {
+      e.preventDefault();
+      this._pinchMove();
+      return;
+    }
+    const mp = this.multi.get(e.pointerId);
+    if (mp) {
+      mp.x = e.clientX;
+      mp.y = e.clientY;
+      if (!mp.moved && Math.hypot(mp.x - mp.x0, mp.y - mp.y0) > 6) mp.moved = true;
+      mp.bound.__vp.move?.(this._pt(mp));
+      return;
+    }
     if (this.bgHold && this.bgHold.id === e.pointerId && Math.hypot(e.clientX - this.bgHold.x, e.clientY - this.bgHold.y) > 12) this._cancelHold();
     if (this.wheel?.tracking && this.wheel.pointerId === e.pointerId) {
       this.wheel.update(e.clientX, e.clientY);
@@ -420,13 +506,32 @@ class Input extends Emitter {
   _nUp(e, cancel = false) {
     const tch = this.touches.get(e.pointerId);
     this.touches.delete(e.pointerId);
+    if (e.pointerType === 'touch') this.lastTouchT = performance.now();
+    if (tch?.moved) this._twoTap = 0;
+    if (this.nPinch?.ids.includes(e.pointerId)) {
+      // lifting either finger ends the pinch (one that never moved still counts as a two-finger tap below)
+      this.nPinch = null;
+      this._zoomEnd();
+    }
     if (this._twoTap && this.touches.size === 0) {
       const dt = performance.now() - this._twoTap;
       this._twoTap = 0;
-      if (!cancel && dt < 350 && tch && !tch.moved) this.emit('twoFingerTap');
+      if (!cancel && dt < 350 && tch) this.emit('twoFingerTap');
+    }
+    const mp = this.multi.get(e.pointerId);
+    if (mp) {
+      this.multi.delete(e.pointerId);
+      if (cancel) mp.bound.__vp.cancel?.({ id: mp.id });
+      else {
+        mp.x = e.clientX;
+        mp.y = e.clientY;
+        mp.bound.__vp.up?.(this._pt(mp));
+      }
+      return;
     }
     if (this.bgHold && this.bgHold.id === e.pointerId) this._cancelHold();
     if (this.wheel?.tracking && this.wheel.pointerId === e.pointerId) {
+      this._eatClickT = performance.now();
       this.wheel.release();
       return;
     }

@@ -3,6 +3,7 @@
 import { h, clamp, debounce, uid } from '../core/util.js';
 import { kv, store, settings, photos } from '../core/store.js';
 import { input } from '../core/input.js';
+import { coarsePointer } from '../core/platform.js';
 import { camera } from '../core/camera.js';
 import { ic } from '../ui/icons.js';
 import { roundBtn } from '../ui/controls.js';
@@ -33,7 +34,13 @@ export function build(win, ctx) {
   const base = h('canvas.dr-cv');
   const live = h('canvas.dr-cv.live');
   const surface = h('div.dr-surface', base, live);
-  const hint = h('div.dr-hint.glass', { html: `${ic.hand}<span><b>Daumen + Zeigefinger</b> zusammen = malen · <b>Faust</b> = alles verschieben</span>` });
+  // on a touch screen without a hand in view, explain the fingers instead
+  const fingers = coarsePointer && !input.handActive;
+  const hint = h('div.dr-hint.glass', {
+    html: fingers
+      ? `${ic.touch}<span><b>Ein Finger</b> malt · <b>zwei Finger</b> zoomen und verschieben alles</span>`
+      : `${ic.hand}<span><b>Daumen + Zeigefinger</b> zusammen = malen · <b>Faust</b> = alles verschieben</span>`,
+  });
 
   // ---------- toolbar ----------
   const swatches = COLORS.map((c) => {
@@ -224,7 +231,13 @@ export function build(win, ctx) {
       renderLive();
     },
     up: () => finish(),
-    cancel: () => finish(),
+    cancel: (info) => {
+      if (!info?.pinch) return finish();
+      // the first finger of a two-finger pinch: its few points are no stroke
+      root.classList.remove('drawing');
+      cur = null;
+      renderLive();
+    },
   });
   function finish() {
     root.classList.remove('drawing');
@@ -331,8 +344,11 @@ export function build(win, ctx) {
         start: () => surface.classList.add('lift'),
         move: (z) => {
           view.s = clamp(z.scale, 0.3, 3);
-          view.x = z.dx;
-          view.y = z.dy;
+          // what lay between the hands (or fingers) stays between them
+          const cx = innerWidth / 2, cy = innerHeight / 2;
+          const c = z.center || { x: cx + z.dx, y: cy + z.dy };
+          view.x = c.x - cx - (c.x - z.dx - cx) * view.s;
+          view.y = c.y - cy - (c.y - z.dy - cy) * view.s;
           applyView();
         },
         end: () => {

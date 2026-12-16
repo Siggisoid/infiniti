@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { h, clamp, debounce } from '../core/util.js';
 import { store, settings } from '../core/store.js';
 import { input } from '../core/input.js';
+import { coarsePointer } from '../core/platform.js';
 import { ic } from '../ui/icons.js';
 import { roundBtn, segmented } from '../ui/controls.js';
 import { toast } from '../ui/toast.js';
@@ -429,9 +430,16 @@ export function build(win, ctx) {
         select(null, false);
       } else saveView();
     },
-    cancel: () => {
-      if (drag?.o) drag.o.liftT = 0;
+    cancel: (info) => {
+      const d = drag;
       drag = null;
+      if (!d?.o) return;
+      d.o.liftT = 0;
+      // a second finger turns the drag into a pinch, which commits; otherwise undo what the drag did
+      if (info?.pinch) return;
+      d.o.group.position.copy(d.p0);
+      d.o.group.quaternion.copy(d.q0);
+      d.o.group.scale.setScalar(d.s0);
     },
   });
   canvas.addEventListener('wheel', (e) => {
@@ -501,7 +509,12 @@ export function build(win, ctx) {
       };
     },
     zoom(z) {
-      const o = sel && !sel.dying ? sel : null;
+      let o = sel && !sel.dying ? sel : null;
+      if (z?.src === 'touch') {
+        // fingers act on what lies under them; on empty space they zoom the view
+        o = [z.center, ...(z.points || [])].map((p) => pick(p.x, p.y)?.o).find(Boolean) || null;
+        if (o) select(o, false);
+      }
       if (!o) {
         const d0 = view.dist;
         return {
@@ -568,9 +581,17 @@ export function build(win, ctx) {
   }, 's');
   const closeB = roundBtn('close', '3D Studio beenden', () => win.close(), 's');
   const top = h('div.st-top.glass', undoB, redoB, h('i.dr-sep'), dupB, delB, clrB, h('i.dr-sep'), menuB, closeB);
-  const hint = h('div.dr-hint.st-hint.glass', { html: `${ic.hand}<span><b>Faust</b> greift ein Objekt · <b>Handgelenk drehen</b> dreht es · <b>Tippen</b> wählt aus</span>` });
+  const fingers = coarsePointer && !input.handActive;
+  const hint = h('div.dr-hint.st-hint.glass', {
+    html: fingers
+      ? `${ic.touch}<span><b>Tippen</b> wählt aus · <b>Ziehen</b> bewegt · <b>zwei Finger</b> drehen und skalieren</span>`
+      : `${ic.hand}<span><b>Faust</b> greift ein Objekt · <b>Handgelenk drehen</b> dreht es · <b>Tippen</b> wählt aus</span>`,
+  });
   const empty = h('div.st-empty', h('b', { text: 'Leeres Studio' }), h('small', { text: 'Wähle links eine Form oder sag „Infiniti, erstelle drei blaue Kugeln“.' }));
   root.append(canvas, empty, left, bottom, top, hint);
+  // the hint (and the shapes on narrow screens) sit above the bar, however many rows it wraps into
+  const barRO = new ResizeObserver(() => root.style.setProperty('--bar-h', bottom.offsetHeight + 'px'));
+  barRO.observe(bottom);
 
   function renderBar() {
     swatches.forEach((b) => b.classList.toggle('on', b.dataset.c.toLowerCase() === String(defColor).toLowerCase()));
@@ -696,6 +717,7 @@ export function build(win, ctx) {
   const offAccent = settings.on('change:accent', () => outlineMat.color.copy(accent()));
 
   win.onClose(() => {
+    barRO.disconnect();
     closed = true;
     clearTimeout(hintT);
     cancelAnimationFrame(raf);

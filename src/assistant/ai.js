@@ -65,7 +65,7 @@ class AI extends Emitter {
       }
     }
     this._status();
-    for (const k of ['apiKey', 'claudeVia', 'proxyUrl']) {
+    for (const k of ['apiKey', 'claudeVia', 'proxyUrl', 'pairToken']) {
       settings.on('change:' + k, () => {
         this.client = null;
         this.apiHistory = [];
@@ -172,23 +172,44 @@ class AI extends Emitter {
   async _client() {
     const proxy = this.viaProxy ? (settings.get('proxyUrl') || '').trim().replace(/\/+$/, '') : '';
     const key = (settings.get('apiKey') || '').trim();
-    const sig = proxy ? 'proxy:' + proxy : 'key:' + key;
+    // the pairing code of `npm run ipad` only ever goes to the computer the page came from
+    const pair = proxy && this.pairedProxy ? settings.get('pairToken') : '';
+    const sig = proxy ? 'proxy:' + proxy + ':' + pair : 'key:' + key;
     if (this.client && this.clientKey === sig) return this.client;
     const mod = await import('@anthropic-ai/sdk');
     const Anthropic = mod.default || mod.Anthropic;
     // through the proxy the real key is added on the computer; the browser only holds a placeholder
     this.client = proxy
-      ? new Anthropic({ apiKey: 'via-local-proxy', baseURL: proxy, dangerouslyAllowBrowser: true, maxRetries: 1 })
+      ? new Anthropic({ apiKey: 'via-local-proxy', baseURL: proxy, dangerouslyAllowBrowser: true, maxRetries: 1, defaultHeaders: pair ? { 'x-infiniti-pair': pair } : undefined })
       : new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 2 });
     this.clientKey = sig;
     return this.client;
+  }
+
+  /** The proxy is reached through the computer this page came from (paired with `npm run ipad`). */
+  get pairedProxy() {
+    if (!this.viaProxy || !settings.get('pairToken')) return false;
+    try {
+      return new URL(settings.get('proxyUrl').trim()).origin === location.origin;
+    } catch {
+      return false;
+    }
   }
 
   /** German error text, with a hint when the local proxy is not running. */
   errorText(e) {
     const name = e?.constructor?.name || e?.name || '';
     if (this.viaProxy && (name === 'APIConnectionError' || name === 'APIConnectionTimeoutError' || name === 'TypeError')) {
-      return 'Der lokale Claude-Proxy antwortet nicht. Starte ihn im Projektordner mit „npm run proxy“.';
+      return this.pairedProxy
+        ? 'Der Computer antwortet nicht. Läuft dort noch „npm run ipad“?'
+        : 'Der lokale Claude-Proxy antwortet nicht. Starte ihn im Projektordner mit „npm run proxy“.';
+    }
+    if (this.viaProxy) {
+      const st = e?.status;
+      // the proxy explains its own problems (not running, not paired, address not allowed) in German
+      const own = e?.error?.error?.message;
+      if (st === 401) return 'Der Proxy ist nicht bei Claude angemeldet. Melde dich auf dem Computer mit „ant auth login“ an und starte „npm run proxy“ neu.';
+      if ((st === 403 || st === 502) && own) return own;
     }
     return errorText(e);
   }

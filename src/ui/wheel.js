@@ -83,8 +83,13 @@ export class Wheel extends Emitter {
     this.flip = up ? 1 : -1;
     this.ox = x;
     this.oy = y;
+    // the pointer starts at the origin: a position left over from the last gesture would select at once
+    this.hx = x;
+    this.hy = y;
     this.ax = clamp(x, R + T / 2 + 14, sw - R - T / 2 - 14);
-    this.ay = up ? clamp(y, R + T / 2 + 56, sh - 110) : clamp(y, 60, sh - R - T - 60);
+    // on narrow screens the control center sits at the bottom: the wheel (and its label) stay above it
+    const floor = Math.min(sh, this.floor?.() ?? sh);
+    this.ay = up ? clamp(y, R + T / 2 + 56, Math.min(sh - 110, floor - 84)) : clamp(y, 60, Math.min(sh - R - T - 60, floor - R - T - 24));
     this.el.classList.toggle('down', !up);
     this.el.style.transform = `translate3d(${this.ax}px, ${this.ay}px, 0)`;
     this.mode = mode;
@@ -127,6 +132,7 @@ export class Wheel extends Emitter {
     else if (dt < 600 || this.maxDist < this.R * 0.3) {
       this.mode = 'sticky';
       this.el.classList.add('sticky');
+      this._label(null); // "App wählen / Tippen zum Öffnen" instead of "Finger bewegen"
       this.emit('sticky');
     } else this.close();
   }
@@ -152,6 +158,7 @@ export class Wheel extends Emitter {
       this.el.classList.add('sticky');
       this.emit('sticky');
     }
+    if (i === this.hovered) this._label(this.items[i]);
     this._hover(i);
     this.offT = clamp(i - Math.floor(this.slots / 2), 0, this.maxOff);
   }
@@ -212,7 +219,8 @@ export class Wheel extends Emitter {
       s.textContent = this.mode === 'track' ? 'Loslassen zum Öffnen' : it.hint || '';
       this.label.classList.add('on');
     } else {
-      b.textContent = this.mode === 'track' ? 'Hand bewegen' : 'App wählen';
+      const finger = this.pointerId != null; // opened by a long press on a touch screen
+      b.textContent = this.mode === 'track' ? (finger ? 'Finger bewegen' : 'Hand bewegen') : 'App wählen';
       s.textContent = this.mode === 'track' ? 'Richtung zeigt die App, am Rand dreht sich das Rad' : 'Tippen zum Öffnen';
       this.label.classList.toggle('on', true);
     }

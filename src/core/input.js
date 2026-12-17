@@ -250,7 +250,8 @@ class Input extends Emitter {
     const x = this.hand.x, y = this.hand.y;
     pr.x = x;
     pr.y = y;
-    if (!pr.moved && Math.hypot(x - pr.x0, y - pr.y0) > 14) pr.moved = true;
+    // a hand held in a pinch wobbles more than a finger on glass: up to 22 px it is still a tap
+    if (!pr.moved && Math.hypot(x - pr.x0, y - pr.y0) > 22) pr.moved = true;
     if (pr.bound) pr.bound.__vp.move?.(this._pt(pr));
     else if (pr.scroll) {
       const t = performance.now();

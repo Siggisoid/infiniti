@@ -1,4 +1,5 @@
 // Synthetic hand model -> classifier sanity tests. Run: node tests/gestures.test.mjs
+import { readFileSync } from 'node:fs';
 import { features, classify, GestureEngine } from '../src/core/gestures.js';
 
 const ASPECT = 4 / 3;
@@ -120,6 +121,61 @@ console.log('cursor', Math.round(c.x), Math.round(c.y));
   const ok = e2.hands.size === 1 && e2.hands.has('right') && JSON.stringify(ev) === '["press"]';
   total++; if (ok) pass++;
   console.log(`${ok ? 'PASS' : 'FAIL'} flickering label keeps one hand: hands=${[...e2.hands.keys()]} events=${JSON.stringify(ev)}`);
+}
+{
+  // real MediaPipe frames: the OK sign is a tap; pointing hands and fists that, turned or blurred, have a fingertip
+  // next to the thumb are not (they opened the menu and clicked before)
+  const real = JSON.parse(readFileSync(new URL('./fixtures/real-hands.json', import.meta.url)));
+  const seq = (a) => { const lm = a.map(([x, y, z]) => ({ x, y, z })), st = {}; return Array.from({ length: 6 }, () => classify(features(lm, ASPECT), st, 0.5)); };
+  const ok = real.ok.every((a) => seq(a).at(-1) === 'pinch');
+  const noMenu = real.notMenu.every((a) => !seq(a).includes('mpinch'));
+  const noClick = real.notClick.every((a) => !seq(a).includes('pinch'));
+  total++; if (ok && noMenu && noClick) pass++;
+  console.log(`${ok && noMenu && noClick ? 'PASS' : 'FAIL'} real hands: OK sign taps=${ok}, turned pointing hand no menu=${noMenu}, fist no tap=${noClick}`);
+}
+{
+  // one misread pinch frame is no tap; a pinch-shaped hand swinging fast is none either, until it is calm
+  const mk = () => { const e = new GestureEngine(); e.setView({ vw: 640, vh: 480, sw: 1280, sh: 800 }); const ev = []; e.on('press', () => ev.push('press')); return [e, ev]; };
+  const at = (lm, dx) => lm.map((p) => ({ ...p, x: p.x + dx }));
+  let [e, ev] = mk(), tt = 0;
+  for (const lm of [lmPoint, lmPoint, lmPoint, lmPinch, lmPoint, lmPoint, lmPoint]) e.process(res(lm), (tt += 33));
+  const glitch = ev.length === 0;
+  [e, ev] = mk(); tt = 0;
+  for (let i = 0; i < 4; i++) e.process(res(lmPoint), (tt += 33));
+  for (let i = 0; i < 6; i++) e.process(res(at(lmPinch, -0.15 + i * 0.05)), (tt += 33)); // ~13 palm lengths per second
+  const fastNone = ev.length === 0;
+  for (let i = 0; i < 6; i++) e.process(res(at(lmPinch, 0.15)), (tt += 33));
+  const calmTap = ev.length === 1;
+  const ok = glitch && fastNone && calmTap;
+  total++; if (ok) pass++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} no tap from a misread frame (${glitch}) or a swinging hand (${fastNone}), tap once calm (${calmTap})`);
+}
+{
+  // closing the fingers moves the index fingertip toward the thumb: the cursor must stay where it was aimed
+  const e = new GestureEngine();
+  e.setView({ vw: 640, vh: 480, sw: 1280, sh: 800 });
+  let tt = 0;
+  const mix = (a, b, s) => a.map((p, i) => ({ x: p.x + (b[i].x - p.x) * s, y: p.y + (b[i].y - p.y) * s, z: p.z + (b[i].z - p.z) * s }));
+  for (let i = 0; i < 8; i++) e.process(res(lmPoint), (tt += 33));
+  const c0 = { ...e.hands.get('right').cursor };
+  for (let i = 1; i <= 6; i++) e.process(res(mix(lmPoint, lmPinch, i / 6)), (tt += 33));
+  for (let i = 0; i < 4; i++) e.process(res(lmPinch), (tt += 33));
+  const c1 = e.hands.get('right').cursor;
+  const tip = Math.hypot(e.toScreen(lmPinch[8]).x - e.toScreen(lmPoint[8]).x, e.toScreen(lmPinch[8]).y - e.toScreen(lmPoint[8]).y);
+  const drift = Math.hypot(c1.x - c0.x, c1.y - c0.y);
+  const ok = drift < tip * 0.3;
+  total++; if (ok) pass++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} cursor holds while pinching: moved ${Math.round(drift)} px, fingertip ${Math.round(tip)} px`);
+}
+{
+  // a second skeleton the landmarker puts on the same hand is no second hand
+  const e = new GestureEngine();
+  e.setView({ vw: 640, vh: 480, sw: 1280, sh: 800 });
+  const dup = lmPoint.map((p) => ({ ...p, x: p.x + 0.01 }));
+  for (let i = 0; i < 4; i++) e.process({ landmarks: [lmPoint, dup], handedness: [[{ categoryName: 'Right', score: 0.9 }], [{ categoryName: 'Left', score: 0.95 }]] }, 33 * (i + 1));
+  const ok = e.hands.size === 1;
+  total++; if (ok) pass++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} duplicate skeleton is one hand: hands=${[...e.hands.keys()]}`);
 }
 {
   // Duo: single-hand landmarker for the frames, two-hand one every 10th; two hands → two-hand one takes over

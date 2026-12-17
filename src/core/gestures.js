@@ -10,6 +10,10 @@ const angle = (u, v) => {
   return (Math.acos(clamp(d, -1, 1)) * 180) / Math.PI;
 };
 
+const palmLen = (l) => Math.hypot(l[0].x - l[9].x, l[0].y - l[9].y);
+/** Two skeletons on one hand: wrists closer than half a palm (two real hands cannot be). */
+export const sameHand = (a, b) => Math.hypot(a[0].x - b[0].x, a[0].y - b[0].y) < 0.5 * Math.max(palmLen(a), palmLen(b));
+
 const FINGERS = {
   index: [5, 6, 7, 8],
   middle: [9, 10, 11, 12],
@@ -39,14 +43,18 @@ export function features(lm, aspect = 4 / 3) {
   let top = Infinity;
   for (let i = 5; i <= 20; i++) top = Math.min(top, P[i].y);
   const thumbTop = (top - P[4].y) / palm;
-  return { palm, flex, dI, dM, spread, vSep, thumbOut, thumbUp, thumbVertical, thumbTop };
+  // fingertip to its own knuckle: a pinching finger reaches out (real OK sign 0.63-0.75), one curled into the
+  // palm does not (fist, pointing hand: 0.30-0.48), although its tip lies next to the thumb as well
+  const rI = dist(P[8], P[5]) / palm;
+  const rM = dist(P[12], P[9]) / palm;
+  return { palm, flex, dI, dM, rI, rM, spread, vSep, thumbOut, thumbUp, thumbVertical, thumbTop };
 }
 
 /**
  * Stateful pose classifier with hysteresis. `st` keeps per-hand state between frames.
- * Returns the candidate pose for this frame.
+ * Returns the candidate pose for this frame. `fast`: the hand is swinging, no pinch starts (blurred frames).
  */
-export function classify(f, st, sens = 0.5) {
+export function classify(f, st, sens = 0.5, fast = false) {
   const tOn = 0.3 + (sens - 0.5) * 0.14;
   const tOff = tOn + 0.15;
   const { flex } = f;
@@ -68,15 +76,21 @@ export function classify(f, st, sens = 0.5) {
   }
   const fs = st.fs;
 
-  // --- pinch state machine (index or middle, mutually exclusive)
-  if (st.pinch === 'index') {
-    if (f.dI > tOff || flex.index > 178) st.pinch = null;
-  } else if (st.pinch === 'middle') {
-    if (f.dM > tOff || f.dI < f.dM - 0.02) st.pinch = null;
+  // --- pinch state machine (index or middle, mutually exclusive). Start and end each take two frames in a row:
+  // one misread frame (a turned or blurred hand) neither clicks nor drops a drag.
+  let want = null, off = false;
+  if (st.pinch === 'index') off = f.dI > tOff || flex.index > 178 || f.rI < 0.44;
+  else if (st.pinch === 'middle') off = f.dM > tOff || f.dI < f.dM - 0.02 || f.rM < 0.44;
+  else if (!fast) {
+    // both tips at the thumb is a tap: the menu needs the index finger clearly away
+    if (f.dI < tOn && f.rI > 0.52 && flex.index < 165) want = 'index';
+    else if (f.dM < tOn && f.dI > tOn + 0.05 && f.rM > 0.52 && flex.middle < 175) want = 'middle';
   }
+  st.offN = off ? (st.offN || 0) + 1 : 0;
+  if (st.offN >= 2) st.pinch = null;
   if (!st.pinch) {
-    if (f.dI < tOn && f.dI <= f.dM + 0.04 && flex.index < 165) st.pinch = 'index';
-    else if (f.dM < tOn && f.dI > tOn + 0.05 && flex.middle < 175) st.pinch = 'middle';
+    if (want && want === st.want) st.pinch = want;
+    st.want = want;
   }
   // pinch "approach" 0..1, used for cursor feedback and click stabilisation
   st.approach = clamp((tOff + 0.25 - f.dI) / (tOff + 0.25 - tOn), 0, 1);
@@ -136,6 +150,7 @@ export class GestureEngine extends Emitter {
     this.present = false;
     this.zoom = null;
     this.swipeCool = 0;
+    this.dt = 33; // mean time between tracker results
   }
 
   setOptions(o) { Object.assign(this.opts, o); }
@@ -157,9 +172,8 @@ export class GestureEngine extends Emitter {
     return { x, y };
   }
 
-  _filterParams(heavy) {
+  _filterParams() {
     const s = this.opts.smoothing;
-    if (heavy) return [0.7, 0.002];
     return [lerp(3.2, 1.1, s), lerp(0.022, 0.008, s)];
   }
 
@@ -176,10 +190,13 @@ export class GestureEngine extends Emitter {
       const label = (hd[i]?.[0]?.categoryName || 'Right').toLowerCase();
       return { lm, label, score: hd[i]?.[0]?.score ?? 1 };
     });
+    // the two-hand landmarker sometimes puts a second (often shrunken) skeleton on the same hand: keep the bigger one
+    if (items.length === 2 && sameHand(items[0].lm, items[1].lm)) items.splice(palmLen(items[0].lm) >= palmLen(items[1].lm) ? 1 : 0, 1);
     // keep each hand under its key by position: MediaPipe's left/right label flickers for one and the same
     // hand, and a new key would drop the pinch, the grab and the pointer for a moment
     const free = new Set(this.hands.values());
     const taken = new Set();
+    const take = (it, h) => { it.label = h.key; it.known = true; free.delete(h); taken.add(h.key); };
     for (const it of items) {
       let best = null;
       let bd = 0.25;
@@ -187,8 +204,12 @@ export class GestureEngine extends Emitter {
         const d = Math.hypot(h.w0.x - it.lm[0].x, h.w0.y - it.lm[0].y);
         if (d < bd) { bd = d; best = h; }
       }
-      if (best) { it.label = best.key; it.known = true; free.delete(best); taken.add(best.key); }
+      if (best) take(it, best);
     }
+    // a fast hand gets further than that between two frames (and its label flips when blurred): one hand left over
+    // and one gone missing are the same hand
+    const rest = items.filter((it) => !it.known);
+    if (rest.length === 1 && free.size === 1) take(rest[0], [...free][0]);
     if (items.length === 2 && !items[0].known && !items[1].known && items[0].label === items[1].label) {
       // two new hands with the same label: the one further right on screen is the right hand
       const sx = (it) => this.toScreen(it.lm[0], 1).x;
@@ -212,9 +233,12 @@ export class GestureEngine extends Emitter {
       this._updateHand(h, it.lm, aspect, t);
     }
 
-    // hands that disappeared
+    // hands that disappeared; a hand missed for a moment (motion blur) keeps its pinch or grab, longer on slow trackers
+    if (this.tPrev != null) this.dt = lerp(this.dt, clamp(t - this.tPrev, 10, 200), 0.1);
+    this.tPrev = t;
+    const grace = clamp(4 * this.dt, 220, 450);
     for (const [key, h] of this.hands) {
-      if (!seen.has(key) && t - h.lastT > 220) {
+      if (!seen.has(key) && t - h.lastT > grace) {
         this._endHand(h, t);
         this.hands.delete(key);
       }
@@ -253,7 +277,7 @@ export class GestureEngine extends Emitter {
   }
 
   _newHand(key) {
-    const [mc, b] = this._filterParams(false);
+    const [mc, b] = this._filterParams();
     return {
       key, st: {}, pose: 'open', cand: 'open', candN: 0, primary: false,
       fx: new OneEuro(mc, b), fy: new OneEuro(mc, b),
@@ -265,28 +289,36 @@ export class GestureEngine extends Emitter {
   }
 
   _updateHand(h, lm, aspect, t) {
+    const dt = h.lastT ? clamp((t - h.lastT) / 1000, 0.001, 0.5) : 0.033;
     h.lastT = t;
     h.w0 = lm[0];
     h.lm = lm;
     const f = features(lm, aspect);
     h.features = f;
-    const cand = classify(f, h.st, this.opts.pinchSens);
-    h.approach = h.st.approach || 0;
-    if (cand === h.cand) h.candN++;
-    else { h.cand = cand; h.candN = 1; }
-    const prevPose = h.pose;
-    // other poses wait for their dwell count; a released pinch is left immediately
-    if (cand !== prevPose) {
-      if (h.candN >= (DWELL[cand] || 2)) h.pose = cand;
-      else if (prevPose === 'pinch' || prevPose === 'mpinch') h.pose = 'open';
-    }
-    if (h.pose !== prevPose) this.emit('pose', h, prevPose, h.pose, t);
 
     // screen landmarks (no reach gain: they sit on the visible hand)
     h.screenLm = lm.map((p) => this.toScreen(p, 1));
     const c = [0, 5, 9, 13, 17].reduce((a, i) => ({ x: a.x + lm[i].x / 5, y: a.y + lm[i].y / 5, z: 0 }), { x: 0, y: 0, z: 0 });
     h.center = this.toScreen(c, 1);
     h.palmPx = Math.hypot(h.screenLm[0].x - h.screenLm[9].x, h.screenLm[0].y - h.screenLm[9].y);
+    h.centerHist.push({ t, x: h.center.x, y: h.center.y });
+    while (h.centerHist.length && t - h.centerHist[0].t > 320) h.centerHist.shift();
+
+    // a swinging hand blurs and is misread: it starts no pinch and no grab (those are made with a calm hand)
+    const fast = this._speed(h) > 4;
+    const cand = classify(f, h.st, this.opts.pinchSens, fast);
+    h.approach = h.st.approach || 0;
+    if (cand === h.cand) h.candN++;
+    else { h.cand = cand; h.candN = 1; }
+    const prevPose = h.pose;
+    // other poses wait for their dwell count; a released pinch is left at once (the classifier confirmed it);
+    // a grab only ends after 3 frames without the fist
+    if (cand !== prevPose && !(fast && cand === 'fist')) {
+      if (h.candN >= Math.max(DWELL[cand] || 2, prevPose === 'fist' ? 3 : 1)) h.pose = cand;
+      else if (prevPose === 'pinch' || prevPose === 'mpinch') h.pose = 'open';
+    }
+    if (h.pose !== prevPose) this.emit('pose', h, prevPose, h.pose, t);
+    if (h.pose === 'fist' || h.pose === 'pinch' || h.pose === 'mpinch') h.busyT = t;
 
     // wrist roll angle (unwrapped), in screen space
     const r = Math.atan2(h.screenLm[9].y - h.screenLm[0].y, h.screenLm[9].x - h.screenLm[0].x);
@@ -299,22 +331,24 @@ export class GestureEngine extends Emitter {
     }
     h.rollRaw = r;
 
-    // cursor = index fingertip with reach gain, smoothed; heavy smoothing while fingers close in
-    const raw = this.toScreen(lm[8]);
+    // cursor = index fingertip with reach gain, smoothed. Closing the fingers for a pinch moves that fingertip, so
+    // its offset from the palm is held from the moment they start closing until after the pinch: the click lands
+    // where the cursor was aimed, and a drag follows the hand
+    const tip = this.toScreen(lm[8]), pc = this.toScreen(c);
+    h.dIref = Math.max(f.dI, (h.dIref ?? f.dI) - 0.5 * dt); // how open the fingers were lately (sinks slowly)
+    const hold = h.pose === 'pinch' ? 1 : clamp((h.dIref - f.dI - 0.08) / 0.12, 0, 1);
+    h.k = Math.min(1 - hold, (h.k ?? 1) + dt / 0.25); // the offset is let go over 250 ms: no jump after a pinch
+    const ox = tip.x - pc.x, oy = tip.y - pc.y;
+    h.off = h.off ? { x: lerp(h.off.x, ox, h.k), y: lerp(h.off.y, oy, h.k) } : { x: ox, y: oy };
     const { sw, sh } = this.view;
-    raw.x = clamp(raw.x, 0, sw);
-    raw.y = clamp(raw.y, 0, sh);
+    const raw = { x: clamp(pc.x + h.off.x, 0, sw), y: clamp(pc.y + h.off.y, 0, sh) };
     h.raw = raw;
-    const closing = !h.pressed && h.pose !== 'mpinch' && h.approach > 0.55;
-    const [mc, b] = this._filterParams(closing);
+    const [mc, b] = this._filterParams();
     h.fx.minCutoff = h.fy.minCutoff = mc;
     h.fx.beta = h.fy.beta = b;
     h.cursor = { x: h.fx.filter(raw.x, t), y: h.fy.filter(raw.y, t) };
     h.hist.push({ t, x: h.cursor.x, y: h.cursor.y });
     while (h.hist.length && t - h.hist[0].t > 400) h.hist.shift();
-
-    h.centerHist.push({ t, x: h.center.x, y: h.center.y });
-    while (h.centerHist.length && t - h.centerHist[0].t > 320) h.centerHist.shift();
   }
 
   /** Cursor position from `ms` milliseconds ago (click stabilisation). */
@@ -422,8 +456,8 @@ export class GestureEngine extends Emitter {
       this.emit('hold', h, null, 0);
     }
 
-    // swipe with open hand
-    if ((pose === 'palm' || pose === 'open') && t > this.swipeCool && h.centerHist.length > 3) {
+    // swipe with open hand; not a fist or pinch that just flickered open (a window being dragged fast)
+    if ((pose === 'palm' || pose === 'open') && t > this.swipeCool && t - (h.busyT ?? -1e9) > 400 && h.centerHist.length > 3) {
       const a = h.centerHist[0], b = h.centerHist[h.centerHist.length - 1];
       const dt = (b.t - a.t) / 1000;
       const dx = b.x - a.x, dy = b.y - a.y;
@@ -437,14 +471,15 @@ export class GestureEngine extends Emitter {
     }
   }
 
-  /** Palm-center speed in screen-widths per second. */
+  /** Palm-center speed in palm lengths per second: the same near or far from the camera, on any screen. */
   _speed(h) {
     const hs = h.centerHist;
     if (hs.length < 2) return 0;
     const a = hs[Math.max(0, hs.length - 4)], b = hs[hs.length - 1];
     const dt = (b.t - a.t) / 1000;
-    if (dt <= 0) return 0;
-    return Math.hypot(b.x - a.x, b.y - a.y) / dt / this.view.sw;
+    const { vw, vh, sw, sh } = this.view;
+    const palm = (h.features?.palm || 0.2) * vh * Math.max(sw / vw, sh / vh); // 3-D palm length in screen px
+    return dt > 0 ? Math.hypot(b.x - a.x, b.y - a.y) / dt / palm : 0;
   }
 
   /** Called when tracking stops entirely. */

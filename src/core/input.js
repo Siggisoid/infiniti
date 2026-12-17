@@ -184,6 +184,12 @@ class Input extends Emitter {
       this.hand.visible = false;
       return;
     }
+    // cursor speed (px/ms) between hand frames: the drawn cursor glides on with it until the next frame arrives
+    const now = performance.now(), H0 = this.hand, dtf = now - (H0.t || 0);
+    const ok = H0.visible && dtf > 0 && dtf < 150;
+    H0.vx = ok ? lerp(H0.vx || 0, (p.cursor.x - H0.x) / dtf, 0.6) : 0;
+    H0.vy = ok ? lerp(H0.vy || 0, (p.cursor.y - H0.y) / dtf, 0.6) : 0;
+    H0.t = now;
     this.hand.visible = true;
     this.hand.x = p.cursor.x;
     this.hand.y = p.cursor.y;
@@ -573,7 +579,9 @@ class Input extends Emitter {
     if (t && t.isConnected && !t.hasAttribute('data-surface') && !this.press) r = t.getBoundingClientRect();
     this.cur.classList.toggle('on', show);
     if (show) {
-      let tx = H.x, ty = H.y;
+      // between hand frames the cursor runs ahead along its speed (at most one camera frame), not while pressing
+      const ahead = this.press ? 0 : Math.min(33, performance.now() - (H.t || 0));
+      let tx = H.x + (H.vx || 0) * ahead, ty = H.y + (H.vy || 0) * ahead;
       if (r) {
         if (r.width < 280 && r.height < 160) {
           const pull = 0.12 + settings.get('magnet') * 0.3;
@@ -581,8 +589,10 @@ class Input extends Emitter {
           ty = lerp(ty, r.top + r.height / 2, pull);
         } else r = null;
       }
-      H.dx = lerp(H.dx, tx, 0.55);
-      H.dy = lerp(H.dy, ty, 0.55);
+      // same glide at 60, 120 or 30 Hz screens
+      const k = 1 - Math.pow(0.45, (this._dt || 16.7) / 16.7);
+      H.dx = lerp(H.dx, tx, k);
+      H.dy = lerp(H.dy, ty, k);
       this.cur.style.transform = `translate3d(${H.dx}px, ${H.dy}px, 0)`;
       this.cur.style.setProperty('--ap', H.approach.toFixed(3));
       this.cur.classList.toggle('pressed', !!(this.press && this.press.src === 'hand'));
@@ -615,6 +625,7 @@ class Input extends Emitter {
     const now = performance.now();
     const dt = Math.min(100, now - (this._lastF || now));
     this._lastF = now;
+    this._dt = dt || 16.7;
     if (document.hidden || dt <= 0 || document.documentElement.classList.contains('lite')) return;
     this._ft = this._ft ? this._ft * 0.95 + dt * 0.05 : dt;
     this._slowSince = this._ft > 24 ? this._slowSince || now : 0;

@@ -121,5 +121,23 @@ console.log('cursor', Math.round(c.x), Math.round(c.y));
   total++; if (ok) pass++;
   console.log(`${ok ? 'PASS' : 'FAIL'} flickering label keeps one hand: hands=${[...e2.hands.keys()]} events=${JSON.stringify(ev)}`);
 }
+{
+  // Duo: single-hand landmarker for the frames, two-hand one every 10th; two hands → two-hand one takes over
+  const { Duo } = await import('../src/core/duo.js');
+  let seen = 1; const calls = [];
+  const fake = (name) => ({ detectForVideo: () => (calls.push(name), { landmarks: Array(name === 'two' ? seen : Math.min(seen, 1)).fill([]) }) });
+  const d = new Duo(fake('one')); d.two = fake('two');
+  for (let i = 0; i < 20; i++) d.detectForVideo(null, i);
+  const sparse = calls.filter((c) => c === 'two').length === 2;
+  seen = 2; calls.length = 0;
+  for (let i = 0; i < 20; i++) d.detectForVideo(null, i);
+  const took = calls.slice(-5).every((c) => c === 'two');
+  seen = 1; calls.length = 0;
+  for (let i = 0; i < 20; i++) d.detectForVideo(null, i);
+  const back = calls.slice(-10).filter((c) => c === 'two').length <= 1;
+  const ok = sparse && took && back;
+  total++; if (ok) pass++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} one-hand tracking, second hand found and dropped: sparse=${sparse} took=${took} back=${back}`);
+}
 console.log(`\n${pass}/${total} passed`);
 process.exit(pass === total ? 0 : 1);

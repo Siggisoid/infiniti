@@ -5,6 +5,7 @@
 //   out: { type: 'ready', delegate } | { type: 'error', message }
 //        { type: 'result', t, ms, res: { landmarks, handedness } | null }
 import { HandLandmarker } from '@mediapipe/tasks-vision';
+import { duo } from './duo.js';
 
 let cfg = null; // { loaderText, wasmUrl, model, opts }
 let landmarker = null;
@@ -12,14 +13,14 @@ let delegate = null;
 let fails = 0;
 let rebuilding = false;
 
-async function create(del) {
+async function create(del, numHands) {
   // The WASM loader is a classic script that defines self.ModuleFactory. A module worker cannot
   // importScripts it, so it is evaluated in the global scope; an empty wasmLoaderPath then tells
   // MediaPipe to use the factory that is already there.
   (0, eval)(cfg.loaderText);
   return HandLandmarker.createFromOptions(
     { wasmLoaderPath: '', wasmBinaryPath: cfg.wasmUrl },
-    { ...cfg.opts, baseOptions: { modelAssetBuffer: cfg.model, delegate: del } },
+    { ...cfg.opts, numHands, baseOptions: { modelAssetBuffer: cfg.model, delegate: del } },
   );
 }
 
@@ -27,7 +28,7 @@ async function toCPU() {
   rebuilding = true;
   try {
     const old = landmarker;
-    landmarker = await create('CPU');
+    landmarker = await duo(create, 'CPU');
     delegate = 'CPU';
     fails = 0;
     try {
@@ -49,11 +50,11 @@ self.onmessage = async (e) => {
       if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + m.loaderUrl);
       cfg = { loaderText: await r.text(), wasmUrl: m.wasmUrl, model: new Uint8Array(m.model), opts: m.opts };
       try {
-        landmarker = await create('GPU');
+        landmarker = await duo(create, 'GPU');
         delegate = 'GPU';
       } catch (err) {
         console.warn('[hands] GPU nicht verfügbar, nutze CPU', err);
-        landmarker = await create('CPU');
+        landmarker = await duo(create, 'CPU');
         delegate = 'CPU';
       }
       self.postMessage({ type: 'ready', delegate });

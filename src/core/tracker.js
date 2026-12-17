@@ -1,6 +1,7 @@
 // Loads MediaPipe HandLandmarker (local files first, CDN fallback) and runs it on the camera: in a
 // worker where the browser allows it (smooth page), else on the page itself.
 import { Emitter } from './util.js';
+import { duo } from './duo.js';
 import { camera } from './camera.js';
 import { GestureEngine } from './gestures.js';
 import { settings } from './store.js';
@@ -186,13 +187,14 @@ class Tracker extends Emitter {
     const fileset = await FilesetResolver.forVisionTasks(base);
     this._fileset = fileset;
     this._HL = HandLandmarker;
-    const opts = (this._opts = (delegate) => ({ ...this._options(), baseOptions: { modelAssetBuffer: model, delegate } }));
+    const opts = (this._opts = (delegate, numHands) => ({ ...this._options(), numHands, baseOptions: { modelAssetBuffer: model, delegate } }));
+    const make = (this._make = (del) => duo((d, n) => HandLandmarker.createFromOptions(fileset, opts(d, n)), del));
     try {
-      this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU'));
+      this.landmarker = await make('GPU');
       this.delegate = 'GPU';
     } catch (e) {
       console.warn('[hands] GPU nicht verfügbar, nutze CPU', e);
-      this.landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU'));
+      this.landmarker = await make('CPU');
       this.delegate = 'CPU';
     }
     this.mode = 'page';
@@ -250,7 +252,7 @@ class Tracker extends Emitter {
     this.rebuilding = true;
     try {
       const old = this.landmarker;
-      this.landmarker = await this._HL.createFromOptions(this._fileset, this._opts('CPU'));
+      this.landmarker = await this._make('CPU');
       this.delegate = 'CPU';
       this.fails = 0;
       try {

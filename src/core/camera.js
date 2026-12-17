@@ -21,6 +21,33 @@ class Camera extends Emitter {
     video.autoplay = true;
     this.applyMirror();
     settings.on('change:mirror', () => this.applyMirror());
+    setInterval(() => this._watch(), 1500);
+  }
+
+  // A camera can count as running and still show black: iPadOS mutes or ends it after the background or
+  // Control Center, another app takes it, or no frame ever arrives. Stuck for ~4 s: report it lost so it is
+  // started afresh (via main.js revive); a camera that stays stuck is retried less and less often.
+  _watch() {
+    const v = this.video;
+    if (!this.active || !v || document.hidden || this.starting) {
+      this._still = 0;
+      this._lastT = -1;
+      return;
+    }
+    const tr = this.stream?.getVideoTracks()[0];
+    const t = v.currentTime;
+    const stuck = !tr || tr.readyState === 'ended' || tr.muted || v.readyState < 2 || !v.videoWidth || t === this._lastT;
+    this._lastT = t;
+    this._still = stuck ? (this._still || 0) + 1 : 0;
+    if (!stuck) this._backoff = 3;
+    if (this._still === 1) v.play().catch(() => {});
+    if (this._still >= (this._backoff || 3)) {
+      this._still = 0;
+      this._backoff = Math.min(20, (this._backoff || 3) * 2);
+      console.warn('[camera] kein Bild – starte neu');
+      this.stop();
+      this.emit('lost');
+    }
   }
 
   applyMirror() {
@@ -101,7 +128,11 @@ class Camera extends Emitter {
   /** After the app was in the background: a video the system paused plays again. */
   resume() {
     const v = this.video;
-    if (this.active && v?.paused) v.play().catch(() => {});
+    if (!this.active || !v) return;
+    // WebKit can keep a resumed video black although its stream runs: attaching it again redraws it
+    v.srcObject = null;
+    v.srcObject = this.stream;
+    v.play().catch(() => {});
   }
 
   stop() {

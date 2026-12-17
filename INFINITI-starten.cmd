@@ -3,16 +3,21 @@ rem INFINITI per Doppelklick: installiert beim ersten Mal alles Noetige und star
 setlocal
 title INFINITI
 cd /d "%~dp0"
+rem "ipad" (from INFINITI-iPad.cmd): serve the app in the home network for the iPad
+set "MODE=%~1"
 
 rem Chrome bevorzugen, sonst Edge (beide koennen Kamera, Gesten und App-Installation)
 set "BROWSER=msedge"
 reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
 reg query "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>nul && set "BROWSER=chrome"
 
+if /i "%MODE%"=="ipad" goto checkNode
 rem Laeuft INFINITI schon? Dann nur den Browser oeffnen.
 curl -s -o nul -m 2 http://localhost:4173/ >nul 2>nul
 if not errorlevel 1 goto openOnly
 
+
+:checkNode
 where node >nul 2>nul
 if not errorlevel 1 goto checkVersion
 if exist "%ProgramFiles%\nodejs\node.exe" goto addPath
@@ -38,6 +43,7 @@ call npm ci --no-audit --no-fund
 if errorlevel 1 goto fail
 
 :build
+if /i "%MODE%"=="ipad" goto ipad
 echo.
 echo  INFINITI wird vorbereitet ...
 call npm run build --silent
@@ -49,6 +55,18 @@ echo   Dieses Fenster offen lassen - Schliessen beendet INFINITI.
 echo  ==============================================================
 echo.
 call npm run serve --silent -- --open
+goto fail
+
+:ipad
+echo.
+echo  ==============================================================
+echo   INFINITI fuer das iPad startet. Gleich erscheint ein QR-Code.
+echo   Fragt Windows nach der Firewall: "Private Netzwerke" anhaken
+echo   und "Zugriff zulassen" klicken.
+echo   Dieses Fenster offen lassen, solange du das iPad nutzt.
+echo  ==============================================================
+echo.
+call npm run ipad --silent
 goto fail
 
 :openOnly

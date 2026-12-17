@@ -66,7 +66,8 @@ function claudeBridge(code) {
 }
 
 function printQr(urls, code) {
-  const lan = urls.find((u) => /^https:\/\/(10|172\.(1[6-9]|2\d|3[01])|192\.168)\./.test(u)) || urls[0];
+  // home WLANs are mostly 192.168.x; 172.x is often a virtual adapter (WSL, Hyper-V, Docker) the iPad cannot reach
+  const lan = [/^https:\/\/192\.168\./, /^https:\/\/10\./, /^https:\/\/172\.(1[6-9]|2\d|3[01])\./].map((re) => urls.find((u) => re.test(u))).find(Boolean) || urls[0];
   if (!lan) {
     console.log('\n  Kein Netzwerk gefunden: Ist der Computer mit dem WLAN verbunden?\n');
     return;

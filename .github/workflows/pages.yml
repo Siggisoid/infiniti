@@ -1,0 +1,52 @@
+# Publishes INFINITI on GitHub Pages (a real https:// address), so an iPad can use it from anywhere.
+# Does nothing until Pages is switched on: Settings → Pages → Source: "GitHub Actions".
+name: INFINITI online (GitHub Pages)
+on:
+  push:
+    branches: [claude/infiniti-2]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      on: ${{ steps.check.outputs.on }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" > /dev/null 2>&1; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages ist noch aus: Settings → Pages → Source: GitHub Actions"
+          fi
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.check.outputs.on == 'true'
+        run: npm ci --no-audit --no-fund && npm test && npm run build
+      - if: steps.check.outputs.on == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: needs.build.outputs.on == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

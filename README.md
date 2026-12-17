@@ -139,9 +139,20 @@ Als Modell nutzt INFINITI standardmäßig Claude Opus 5.5. In den Einstellungen 
 
 ## iPad
 
-INFINITI läuft auf dem iPad in Safari (iPadOS 16.4 oder neuer). Du steuerst es mit der Hand über die Frontkamera oder einfach mit den Fingern. Der Computer stellt die App im WLAN bereit, und das iPad nutzt dessen Claude-Anmeldung.
+INFINITI läuft auf dem iPad in Safari (iPadOS 16.4 oder neuer). Du steuerst es mit der Hand über die Frontkamera oder einfach mit den Fingern. Es gibt zwei Wege: über eine feste Internet-Adresse (ohne Computer) oder im selben WLAN über den Computer.
 
-### Starten
+### Ohne Computer und von überall (GitHub Pages)
+
+So läuft INFINITI auf dem iPad über eine feste `https://`-Adresse, auch offline und als App auf dem Home-Bildschirm. Der Computer muss dafür nicht laufen.
+
+1. Auf github.com im Repo: **Settings → Pages → Source: „GitHub Actions“**. Bei einem kostenlosen GitHub-Konto geht das nur, wenn das Repo öffentlich ist (**Settings → General → Change visibility**).
+2. Unter **Actions** den Ablauf **„INFINITI online (GitHub Pages)“** einmal mit **Run workflow** starten. Danach wird jede neue Version automatisch veröffentlicht.
+3. Auf dem iPad in Safari **https://siggisoid.github.io/infiniti/** öffnen → Teilen → **Zum Home-Bildschirm**.
+4. Für Claude: in INFINITI unter Einstellungen → Claude einen API-Schlüssel eintragen. Er wird nur auf dem iPad gespeichert (im Browser-Speicher). Nutze deshalb kein fremdes iPad.
+
+### Im selben WLAN über den Computer
+
+Unter Windows: **`INFINITI-iPad.cmd`** doppelklicken und den QR-Code mit dem iPad scannen. Fragt Windows nach der Firewall: „Private Netzwerke“ anhaken und zulassen.
 
 1. Starte auf dem Computer im Projektordner:
    ```bash

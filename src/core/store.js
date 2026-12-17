@@ -47,7 +47,7 @@ export const DEFAULTS = {
   pinchSens: 0.5, // 0..1
   magnet: 0.6, // 0..1 magnetic selection strength
   mirror: true,
-  showSkeleton: false,
+  showSkeleton: true, // the 21 hand points
   gestureHints: true,
   handControl: true,
   // camera
@@ -76,7 +76,7 @@ export const DEFAULTS = {
   accent: '#f2f2f7',
   camLook: 'mono', // color | muted | mono: how the camera picture behind the app looks
   iconStyle: 'mono', // mono (graphite) | color: the app symbols
-  lookV: 2,
+  lookV: 3,
   reduceMotion: false,
   sounds: true,
   // customization
@@ -96,6 +96,11 @@ class Settings extends Emitter {
     if ((saved.lookV || 1) < 2 && Object.keys(saved).length) {
       if (saved.accent === '#0a84ff') this.v.accent = DEFAULTS.accent;
       this.v.lookV = 2;
+    }
+    // 2.2 shows the 21 hand points again
+    if ((saved.lookV || 1) < 3 && Object.keys(saved).length) {
+      this.v.showSkeleton = true;
+      this.v.lookV = 3;
       store.set('settings', this.v);
     }
   }

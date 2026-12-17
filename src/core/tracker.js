@@ -104,8 +104,9 @@ class Tracker extends Emitter {
     return {
       runningMode: 'VIDEO',
       numHands: 2,
-      minHandDetectionConfidence: 0.6,
-      minHandPresenceConfidence: 0.55,
+      // MediaPipe's defaults: higher values lose the hand in dim rooms
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
       minTrackingConfidence: 0.5,
     };
   }

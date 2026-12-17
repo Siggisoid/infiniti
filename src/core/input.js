@@ -603,18 +603,19 @@ class Input extends Emitter {
     for (const hd of f.hands) {
       const P = hd.screenLm;
       if (!P?.length) continue;
-      g.lineWidth = 2.2;
+      // a wide faint line under a thin one looks like a glow without shadowBlur, which costs frames
       g.lineCap = 'round';
-      g.strokeStyle = hd.primary ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)';
-      g.shadowColor = 'rgba(255,255,255,0.6)';
-      g.shadowBlur = 10;
       g.beginPath();
       for (const [a, b] of CONNECTIONS) {
         g.moveTo(P[a].x, P[a].y);
         g.lineTo(P[b].x, P[b].y);
       }
+      g.lineWidth = 7;
+      g.strokeStyle = hd.primary ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)';
       g.stroke();
-      g.shadowBlur = 0;
+      g.lineWidth = 2.2;
+      g.strokeStyle = hd.primary ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)';
+      g.stroke();
       for (let i = 0; i < P.length; i++) {
         g.fillStyle = i === 8 || i === 4 || i === 12 ? '#fff' : 'rgba(255,255,255,0.7)';
         g.beginPath();

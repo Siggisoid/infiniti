@@ -106,5 +106,19 @@ total++; if (okE) pass++;
 console.log(`${okE ? 'PASS' : 'FAIL'} engine events: ${JSON.stringify(events)}`);
 const c = eng.hands.get('right').cursor;
 console.log('cursor', Math.round(c.x), Math.round(c.y));
+// one hand whose left/right label flickers must stay one hand and keep its pinch
+{
+  const e2 = new GestureEngine();
+  e2.setView({ vw: 640, vh: 480, sw: 1280, sh: 800 });
+  const ev = [];
+  for (const k of ['press', 'release', 'lost']) e2.on(k, () => ev.push(k));
+  let t2 = 0;
+  const lab = (lm, name) => ({ landmarks: [lm], handedness: [[{ categoryName: name, score: 0.9 }]] });
+  for (let i = 0; i < 5; i++) e2.process(lab(lmPoint, 'Right'), (t2 += 33));
+  for (let i = 0; i < 12; i++) e2.process(lab(lmPinch, i % 2 ? 'Left' : 'Right'), (t2 += 33));
+  const ok = e2.hands.size === 1 && e2.hands.has('right') && JSON.stringify(ev) === '["press"]';
+  total++; if (ok) pass++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} flickering label keeps one hand: hands=${[...e2.hands.keys()]} events=${JSON.stringify(ev)}`);
+}
 console.log(`\n${pass}/${total} passed`);
 process.exit(pass === total ? 0 : 1);

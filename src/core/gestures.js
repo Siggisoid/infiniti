@@ -176,11 +176,29 @@ export class GestureEngine extends Emitter {
       const label = (hd[i]?.[0]?.categoryName || 'Right').toLowerCase();
       return { lm, label, score: hd[i]?.[0]?.score ?? 1 };
     });
-    if (items.length === 2 && items[0].label === items[1].label) {
-      // two hands with the same label: the one further right on screen is the right hand
+    // keep each hand under its key by position: MediaPipe's left/right label flickers for one and the same
+    // hand, and a new key would drop the pinch, the grab and the pointer for a moment
+    const free = new Set(this.hands.values());
+    const taken = new Set();
+    for (const it of items) {
+      let best = null;
+      let bd = 0.25;
+      for (const h of free) {
+        const d = Math.hypot(h.w0.x - it.lm[0].x, h.w0.y - it.lm[0].y);
+        if (d < bd) { bd = d; best = h; }
+      }
+      if (best) { it.label = best.key; it.known = true; free.delete(best); taken.add(best.key); }
+    }
+    if (items.length === 2 && !items[0].known && !items[1].known && items[0].label === items[1].label) {
+      // two new hands with the same label: the one further right on screen is the right hand
       const sx = (it) => this.toScreen(it.lm[0], 1).x;
       const [a, b] = items;
       if (sx(a) > sx(b)) { a.label = 'right'; b.label = 'left'; } else { a.label = 'left'; b.label = 'right'; }
+    }
+    for (const it of items) {
+      if (it.known) continue;
+      if (taken.has(it.label)) it.label = it.label === 'right' ? 'left' : 'right';
+      taken.add(it.label);
     }
 
     for (const it of items) {
@@ -248,6 +266,7 @@ export class GestureEngine extends Emitter {
 
   _updateHand(h, lm, aspect, t) {
     h.lastT = t;
+    h.w0 = lm[0];
     h.lm = lm;
     const f = features(lm, aspect);
     h.features = f;

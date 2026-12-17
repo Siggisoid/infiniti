@@ -186,14 +186,6 @@ input.on('holdDone', (kind) => {
   events.emit('hold', kind);
   if (tutorial.onHold(kind)) return;
   const f = wm.focused;
-  if (kind === 'palm') {
-    if (assistant.isOpen) return assistant.close();
-    if (wheel.isOpen) return wheel.close();
-    if (f?.spec.onHold?.('palm')) return;
-    if (f?.spec.onBack?.()) return;
-    if (f) wm.close(f);
-    return;
-  }
   if (f?.spec.onHold?.(kind)) return;
   if (kind === 'victory') {
     if (assistant.isOpen) assistant.close();

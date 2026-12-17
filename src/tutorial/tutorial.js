@@ -135,15 +135,6 @@ const STEPS = [
     swipe: true,
   },
   {
-    id: 'palm',
-    title: 'Offene Hand: zurück',
-    text: 'Halte die offene Hand still, bis der Kreis voll ist: Das vordere Fenster schließt sich. So schließt du auch das Menü und den Assistenten.',
-    alt: { mouse: 'Mit der Maus: das × unter dem Fenster oder die Taste Esc.', touch: 'Mit Touch: das × unter dem Fenster.' },
-    art: () => handSVG('palm', { extra: 'hold' }),
-    gesture: 'palm',
-    hold: 'palm',
-  },
-  {
     id: 'thumbs',
     title: 'Daumen hoch: bestätigen',
     text: 'Halte den Daumen hoch: INFINITI drückt den leuchtenden Hauptknopf. Probier es gleich hier aus, mit „Weiter“.',

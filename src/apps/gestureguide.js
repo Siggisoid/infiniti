@@ -20,7 +20,6 @@ export const GESTURES = [
   { id: 'pinch', title: 'Tippen', how: 'Daumen und Zeigefinger zusammen', does: 'Klickt das Ausgewählte. Zusammen lassen und bewegen: ziehen, scrollen, malen.', art: () => handSVG('pinch') },
   { id: 'mpinch', title: 'Menü', how: 'Daumen und Mittelfinger zusammen', does: 'Öffnet das Halbkreis-Menü um deinen Finger. Hand in eine Richtung bewegen, loslassen.', art: () => handSVG('mpinch') },
   { id: 'fist', title: 'Greifen', how: 'Faust machen', does: 'Greift Fenster und 3D-Objekte: bewegen, zu dir heranziehen, Handgelenk drehen.', art: () => handSVG('fist') },
-  { id: 'palm', title: 'Schließen', how: 'Offene Hand still halten', does: 'Schließt das Menü, den Assistenten oder das vorderste Fenster.', art: () => handSVG('palm', { extra: 'hold' }) },
   { id: 'victory', title: 'Foto', how: 'Victory-Zeichen halten', does: 'Macht ein Foto: Kamerabild mit 3D-Objekten und Zeichnungen.', art: () => handSVG('victory', { extra: 'hold' }) },
   { id: 'thumbsUp', title: 'Bestätigen', how: 'Daumen hoch halten', does: 'Drückt den Hauptknopf, zum Beispiel „Starten“ oder „Weiter“.', art: () => handSVG('thumbsUp', { extra: 'hold' }) },
   { id: 'swipe', title: 'Wischen', how: 'Offene Hand schnell zur Seite', does: 'Holt das nächste Fenster nach vorn. In Fotos: nächstes Bild.', art: () => handSVG('palm', { extra: 'swipe' }) },

@@ -404,12 +404,10 @@ export class GestureEngine extends Emitter {
       });
     }
 
-    // holds: palm (close), victory (photo), thumbsUp (confirm)
-    const holdKinds = { palm: 850, victory: 950, thumbsUp: 650 };
+    // holds: victory (photo), thumbsUp (confirm); an open hand closes nothing, it is just a relaxed hand
+    const holdKinds = { victory: 950, thumbsUp: 650 };
     if (holdKinds[pose]) {
-      const speed = this._speed(h);
       if (!h.hold || h.hold.kind !== pose) h.hold = { kind: pose, t0: t, done: false };
-      if (pose === 'palm' && speed > 0.9) h.hold.t0 = t; // must hold still
       const p = clamp((t - h.hold.t0) / holdKinds[pose], 0, 1);
       if (!h.hold.done) {
         this.emit('hold', h, pose, p);

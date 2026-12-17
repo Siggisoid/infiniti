@@ -63,7 +63,6 @@ In Chrome oder Edge findest du rechts in der Adressleiste das Symbol **„App in
 | Daumen und Mittelfinger zusammen halten | Öffnet das Menü. Hand bewegen wählt eine App, loslassen öffnet sie. |
 | ✊ Faust | Greift Fenster und 3D-Objekte und bewegt sie. Handgelenk drehen dreht das Objekt. Näher zur Kamera macht es größer. |
 | 👋 Offene Hand schnell wischen | Holt das nächste Fenster nach vorn. In Fotos blätterst du so weiter. |
-| ✋ Offene Hand still halten | Zurück: schließt das Menü, den Assistenten oder das vordere Fenster |
 | 👍 Daumen hoch halten | Bestätigt den leuchtenden Hauptknopf |
 | ✌️ Victory-Zeichen halten | Macht ein Foto |
 | 🤏🤏 Beide Hände zusammen und auseinander ziehen | Zoomen und drehen |

@@ -100,7 +100,8 @@ let t = 0;
 const feed = (lm, n) => { for (let i = 0; i < n; i++) { t += 33; eng.process(res(lm), t); } };
 feed(lmPoint, 5); feed(lmPinch, 3); feed(lmPoint, 3); feed(lmFist, 4); feed(lmPoint, 3);
 feed(hand({ spread: 1.6 }), 32);
-const want = ['press', 'release', 'fistStart', 'fistEnd', 'holdDone'];
+// the open hand held still at the end must not fire a hold (it closes nothing anymore)
+const want = ['press', 'release', 'fistStart', 'fistEnd'];
 const okE = JSON.stringify(events) === JSON.stringify(want);
 total++; if (okE) pass++;
 console.log(`${okE ? 'PASS' : 'FAIL'} engine events: ${JSON.stringify(events)}`);

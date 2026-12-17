@@ -21,7 +21,7 @@ API (INFINITI):
 - ui.button(text, onClick, variant = 'lq' | 'primary'), ui.toggle({ checked, onChange, label }), ui.slider({ value, min, max, step, onInput }), ui.segmented([{ value, label }], value, onChange)
 - addStyle(css) returns a remove function
 - every(ms, fn): interval, cleared automatically
-- on(event, fn): app events, removed automatically. Events: 'pose' (name: point|pinch|mpinch|fist|palm|victory|thumbsUp|open), 'swipe' ('left'|'right'), 'hold' ('palm'|'victory'|'thumbsUp'), 'pinch' ({x, y}), 'assistantOpen', 'assistantClose', 'windowOpen' (appId), 'windowClose' (appId)
+- on(event, fn): app events, removed automatically. Events: 'pose' (name: point|pinch|mpinch|fist|palm|victory|thumbsUp|open), 'swipe' ('left'|'right'), 'hold' ('victory'|'thumbsUp'), 'pinch' ({x, y}), 'assistantOpen', 'assistantClose', 'windowOpen' (appId), 'windowClose' (appId)
 - hand(): the hand cursor { x, y, visible, pose }
 - settings.get(key), settings.set(key, value). Keys: accent (hex), camLook (color|muted|mono), iconStyle (mono|color), dim (0..0.8), sounds, reduceMotion, showSkeleton, magnet (0..1), reach (1..2.2), speak, volume (0..1)
 - notes.add(text), timer.start(seconds, label), photo(), studio.add(shape, color, count) with shape cube|sphere|cylinder|torus|cone|pyramid, studio.clear()

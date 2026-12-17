@@ -203,7 +203,7 @@ class Input extends Emitter {
 
   _onPose(from, to) {
     this.cur.dataset.pose = to;
-    if (settings.get('gestureHints') && ['fist', 'palm', 'victory', 'thumbsUp', 'mpinch'].includes(to)) this._showTag(POSE_LABEL[to]);
+    if (settings.get('gestureHints') && ['fist', 'victory', 'thumbsUp', 'mpinch'].includes(to)) this._showTag(POSE_LABEL[to]);
     this.emit('pose', to, from);
   }
 

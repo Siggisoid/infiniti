@@ -23,6 +23,14 @@
 - **Auch auf dem iPad:** Handsteuerung über die Frontkamera und volle Touch-Bedienung. Claude nutzt dort die Anmeldung deines Computers. Siehe [iPad](#ipad).
 - **Als App installierbar (PWA):** Nach dem ersten Besuch startet INFINITI auch ohne Internet. Handsteuerung, Klatschen und alle Apps laufen offline. Nur Claude und das Wort „Infiniti“ brauchen eine Verbindung, denn die Spracherkennung läuft über den Browser-Hersteller.
 
+## Windows: Start per Doppelklick
+
+1. Code als ZIP laden: https://github.com/Siggisoid/infiniti/archive/refs/heads/claude/infiniti-2.zip (dafür bei GitHub angemeldet sein).
+2. ZIP mit Rechtsklick → **Eigenschaften** → unten **Zulassen** anhaken → **OK**. Dann Rechtsklick → **Alle extrahieren**.
+3. Im entpackten Ordner **`INFINITI-starten.cmd`** doppelklicken.
+
+Beim ersten Start installiert die Datei Node.js (Windows fragt einmal um Erlaubnis) und richtet alles ein. Danach öffnet sich INFINITI in Chrome oder Edge. Das schwarze Fenster offen lassen, solange du INFINITI benutzt.
+
 ## Schnellstart (PC)
 
 Du brauchst [Node.js](https://nodejs.org) 20.19 oder neuer (empfohlen: 22 LTS), eine Webcam und am besten **Chrome** oder **Edge**.

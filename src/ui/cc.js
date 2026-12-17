@@ -152,7 +152,8 @@ export class ControlCenter {
     chips.push({
       k: 'claude', icon: 'sparkle',
       text: C === 'claude' ? 'Claude verbunden' : C === 'api' ? 'Claude verbunden (API)' : C === 'checking' ? 'Claude wird geprüft …' : 'Claude verbinden',
-      tone: C === 'claude' || C === 'api' ? 'ok' : 'warn',
+      // Claude is optional, so "not connected" is an invitation, not a warning
+      tone: C === 'claude' || C === 'api' ? 'ok' : '',
     });
     // update in place so a chip under the hand cursor keeps its identity
     this.chipEls ||= {};

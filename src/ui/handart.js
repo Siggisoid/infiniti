@@ -91,17 +91,17 @@ export function handSVG(pose, { extra = null, scale = 1 } = {}) {
   }
   for (let i = 0; i < 21; i++) {
     const r = hot.has(i) ? 0.0085 : i % 4 === 0 && i ? 0.0052 : 0.0042;
-    if (hot.has(i)) s += `<circle cx="${f(P[i].x)}" cy="${f(P[i].y)}" r="0.02" fill="var(--hot, #64d2ff)" opacity="0.55" filter="url(#${id})"/>`;
-    s += `<circle cx="${f(P[i].x)}" cy="${f(P[i].y)}" r="${r}" fill="${hot.has(i) ? 'var(--hot, #64d2ff)' : 'currentColor'}"/>`;
+    if (hot.has(i)) s += `<circle cx="${f(P[i].x)}" cy="${f(P[i].y)}" r="0.02" fill="var(--hot, #fff)" opacity="0.55" filter="url(#${id})"/>`;
+    s += `<circle cx="${f(P[i].x)}" cy="${f(P[i].y)}" r="${r}" fill="${hot.has(i) ? 'var(--hot, #fff)' : 'currentColor'}"/>`;
   }
   if (extra === 'swipe') {
     for (let k = 0; k < 3; k++) {
       const y = -0.2 + k * 0.05;
-      s += `<path d="M${f(0.09)} ${f(y)} h${f(0.035 - k * 0.006)}" stroke="var(--hot, #64d2ff)" stroke-width="${f(sw * 0.9)}" stroke-linecap="round" opacity="${(0.9 - k * 0.2).toFixed(2)}"/>`;
+      s += `<path d="M${f(0.09)} ${f(y)} h${f(0.035 - k * 0.006)}" stroke="var(--hot, #fff)" stroke-width="${f(sw * 0.9)}" stroke-linecap="round" opacity="${(0.9 - k * 0.2).toFixed(2)}"/>`;
     }
   }
   if (extra === 'hold') {
-    s += `<circle cx="-0.01" cy="-0.125" r="0.133" fill="none" stroke="var(--hot, #64d2ff)" stroke-width="${f(sw * 0.8)}" stroke-dasharray="0.6 0.3" stroke-linecap="round" pathLength="1" opacity="0.8"/>`;
+    s += `<circle cx="-0.01" cy="-0.125" r="0.133" fill="none" stroke="var(--hot, #fff)" stroke-width="${f(sw * 0.8)}" stroke-dasharray="0.6 0.3" stroke-linecap="round" pathLength="1" opacity="0.8"/>`;
   }
   return s + '</svg>';
 }
@@ -111,5 +111,5 @@ export function twoHandsSVG() {
   const a = handSVG('pinch');
   const inner = a.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   return `<svg viewBox="-0.3 -0.27 0.6 0.3" aria-hidden="true" class="handart"><g transform="translate(0.13 0) scale(-1 1)">${inner}</g><g transform="translate(-0.13 0)">${inner}</g>` +
-    `<path d="M-0.05 -0.235 h0.1 M-0.05 -0.235 l0.018 -0.012 M-0.05 -0.235 l0.018 0.012 M0.05 -0.235 l-0.018 -0.012 M0.05 -0.235 l-0.018 0.012" stroke="var(--hot, #64d2ff)" stroke-width="0.006" stroke-linecap="round" fill="none"/></svg>`;
+    `<path d="M-0.05 -0.235 h0.1 M-0.05 -0.235 l0.018 -0.012 M-0.05 -0.235 l0.018 0.012 M0.05 -0.235 l-0.018 -0.012 M0.05 -0.235 l-0.018 0.012" stroke="var(--hot, #fff)" stroke-width="0.006" stroke-linecap="round" fill="none"/></svg>`;
 }

@@ -26,7 +26,7 @@ export function build(win, ctx, opts = {}) {
   const empty = h('div.ph-empty',
     h('span.ph-empty-ico', { html: '<svg viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="38" rx="9"/><circle cx="32" cy="33" r="10"/><path d="M22 14l4-6h12l4 6"/></svg>' }),
     h('b', { text: 'Noch keine Fotos' }),
-    h('small', { text: 'Zeige ✌️ und halte kurz still, sag „Infiniti, mach ein Foto“ oder tippe auf den Auslöser.' }),
+    h('small', { text: 'Zeig das Victory-Zeichen und halte kurz still, sag „Infiniti, mach ein Foto“ oder tippe auf den Auslöser.' }),
   );
   const scroller = h('div.ph-scroll.scroll', grid, empty);
 

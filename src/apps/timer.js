@@ -234,6 +234,7 @@ export function build(win, ctx, opts = {}) {
     swRight.textContent = sw.run ? 'Stopp' : t > 0 ? 'Weiter' : 'Start';
     swRight.classList.toggle('stop', sw.run);
     swLeft.textContent = sw.run || t === 0 ? 'Runde' : 'Zurücksetzen';
+    swLeft.classList.toggle('long', swLeft.textContent.length > 8);
     swLeft.disabled = !sw.run && t === 0;
     // laps: lap duration = difference between consecutive lap marks
     const marks = sw.laps;

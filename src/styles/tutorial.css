@@ -6,18 +6,19 @@
   display: grid; place-items: center;
   padding: calc(var(--sat) + 24px) calc(var(--sar) + 24px) calc(var(--sab) + 24px) calc(var(--sal) + 24px);
   overflow-y: auto;
-  background: radial-gradient(120% 90% at 50% 30%, rgba(14, 14, 22, 0.55), rgba(0, 0, 0, 0.92) 70%), #000;
+  background: radial-gradient(120% 90% at 50% 30%, rgba(20, 20, 22, 0.55), rgba(0, 0, 0, 0.92) 70%), #000;
   opacity: 0;
   transition: opacity 0.9s var(--out);
 }
 #layer-ui > .tut-welcome.in { opacity: 1; }
 #layer-ui > .tut-welcome.out { opacity: 0; pointer-events: none; transition: opacity 0.75s var(--out) 0.1s; }
 
-.tw-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; filter: blur(60px) saturate(140%); }
-.tw-glow i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; opacity: 0.32; mix-blend-mode: screen; }
-.tw-glow i:nth-child(1) { left: 8%; top: 2%; background: radial-gradient(closest-side, #0a84ff, transparent); animation: twDrift1 19s ease-in-out infinite alternate; }
-.tw-glow i:nth-child(2) { right: 4%; top: 18%; background: radial-gradient(closest-side, #bf5af2, transparent); animation: twDrift2 23s ease-in-out infinite alternate; }
-.tw-glow i:nth-child(3) { left: 28%; bottom: -14%; background: radial-gradient(closest-side, #ff375f, transparent); opacity: 0.2; animation: twDrift3 27s ease-in-out infinite alternate; }
+/* slow drifting light on black: silver, smoke and a little white */
+.tw-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; filter: blur(60px); }
+.tw-glow i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; opacity: 0.2; mix-blend-mode: screen; }
+.tw-glow i:nth-child(1) { left: 8%; top: 2%; background: radial-gradient(closest-side, #aeaeb2, transparent); animation: twDrift1 19s ease-in-out infinite alternate; }
+.tw-glow i:nth-child(2) { right: 4%; top: 18%; background: radial-gradient(closest-side, #636366, transparent); opacity: 0.3; animation: twDrift2 23s ease-in-out infinite alternate; }
+.tw-glow i:nth-child(3) { left: 28%; bottom: -14%; background: radial-gradient(closest-side, #f2f2f7, transparent); opacity: 0.1; animation: twDrift3 27s ease-in-out infinite alternate; }
 @keyframes twDrift1 { to { transform: translate(14vmax, 8vmax) scale(1.15); } }
 @keyframes twDrift2 { to { transform: translate(-12vmax, 10vmax) scale(0.9); } }
 @keyframes twDrift3 { to { transform: translate(8vmax, -12vmax) scale(1.2); } }
@@ -42,7 +43,7 @@
 .tw-run {
   stroke: url(#twg); stroke-width: 5.5;
   stroke-dasharray: 70 230;
-  filter: drop-shadow(0 0 6px rgba(160, 140, 255, 0.85)) drop-shadow(0 0 18px rgba(100, 180, 255, 0.5));
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 18px rgba(200, 200, 210, 0.45));
   animation: twRun 3.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 .tw-run2 { stroke-dasharray: 26 274; opacity: 0.7; animation-delay: -1.8s; animation-duration: 3.6s; }
@@ -66,10 +67,8 @@
 .tw-fi {
   width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(160deg, #2a2a2e, #121214);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 255, 255, 0.08);
 }
-.tw-f:nth-child(2) .tw-fi { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 18px rgba(255, 159, 10, 0.32); }
-.tw-f:nth-child(3) .tw-fi { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 18px rgba(191, 90, 242, 0.34); }
 .tw-fi svg { width: 23px; height: 23px; }
 .tw-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .tw-go svg { width: 18px; height: 18px; margin-right: -6px; }
@@ -103,8 +102,8 @@
     inset 0 0.5px 0 rgba(255, 255, 255, 0.38),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
     0 28px 80px rgba(0, 0, 0, 0.45),
-    0 0 0 1.5px color-mix(in srgb, var(--green) 70%, transparent),
-    0 0 46px color-mix(in srgb, var(--green) 35%, transparent);
+    0 0 0 1.5px rgba(255, 255, 255, 0.7),
+    0 0 46px rgba(255, 255, 255, 0.18);
 }
 
 .tut-top { display: flex; align-items: center; gap: 12px; height: 34px; padding-left: 4px; }
@@ -136,7 +135,7 @@
   position: relative; flex: none;
   width: var(--s); height: var(--s); border-radius: 28px;
   display: grid; place-items: center;
-  color: rgba(255, 255, 255, 0.92);
+  color: #a8a8ad;
   background: linear-gradient(160deg, #2a2a2e 0%, #18181b 45%, #0e0e10 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
@@ -156,20 +155,20 @@
 .tut-art > svg.handart { animation: tutFloat 3.4s ease-in-out infinite; }
 .tut-art > .tut-orbart { width: 88%; height: 88%; animation: tutOrb 4s ease-in-out infinite; }
 @keyframes tutFloat { 0%, 100% { transform: translateY(2px) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
-@keyframes tutOrb { 0%, 100% { transform: scale(0.94); filter: hue-rotate(0deg); } 50% { transform: scale(1.04); filter: hue-rotate(18deg); } }
+@keyframes tutOrb { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.04); } }
 .tut-art.done > svg { opacity: 0.25; transform: scale(0.8); transition: opacity 0.3s, transform 0.4s var(--spring); animation: none; }
 .tut-check {
-  position: absolute; inset: 0; display: grid; place-items: center; color: #fff;
+  position: absolute; inset: 0; display: grid; place-items: center; color: #111;
   animation: tutCheck 0.7s var(--spring) both;
 }
 .tut-check::before {
   content: ''; position: absolute; width: 58px; height: 58px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #6ee58a, var(--green));
-  box-shadow: 0 8px 24px rgba(48, 209, 88, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  background: radial-gradient(circle at 35% 30%, #fff, #e4e4ea 55%, #b8b8be);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 26px rgba(255, 255, 255, 0.35), inset 0 -1px 2px rgba(0, 0, 0, 0.18);
 }
 .tut-check::after {
   content: ''; position: absolute; width: 58px; height: 58px; border-radius: 50%;
-  border: 2px solid var(--green);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   animation: tutRing 0.9s var(--out) both;
 }
 .tut-check svg { position: relative; width: 30px; height: 30px; stroke-width: 3; }
@@ -189,8 +188,8 @@
   animation: aIn 0.5s var(--spring) both;
 }
 .tut-live svg { width: 15px; height: 15px; flex: none; }
-.tut-live.ok { color: #b8f5c8; background: rgba(48, 209, 88, 0.16); }
-.tut-live.ok svg { color: var(--green); stroke-width: 2.6; }
+.tut-live.ok { color: #fff; background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.3); }
+.tut-live.ok svg { color: #fff; stroke-width: 2.6; }
 .tut-live.warn { color: #ffd9a0; background: rgba(255, 159, 10, 0.14); }
 .tut-live.warn svg { color: var(--orange); }
 .tut-spin { width: 13px; height: 13px; border-radius: 50%; flex: none; border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #fff; animation: spin 0.8s linear infinite; }

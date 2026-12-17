@@ -3,14 +3,14 @@
 import { Emitter, h, uid } from './util.js';
 import { store, settings } from './store.js';
 
-const SAFE_KEYS = new Set(['accent', 'dim', 'sounds', 'reduceMotion', 'showSkeleton', 'magnet', 'reach', 'smoothing', 'speak', 'volume', 'rate', 'gestureHints', 'mirror', 'cameraOn', 'listen']);
+const SAFE_KEYS = new Set(['accent', 'camLook', 'iconStyle', 'dim', 'sounds', 'reduceMotion', 'showSkeleton', 'magnet', 'reach', 'smoothing', 'speak', 'volume', 'rate', 'gestureHints', 'mirror', 'cameraOn', 'listen']);
 
-export const MOD_GUIDE = `You are extending INFINITI, a browser app (plain JavaScript in the page, no build step) that shows the camera full-screen and is controlled with hand gestures, voice, mouse and touch. The interface is dark "liquid glass" in an Apple-like style. Write one modification ("Anpassung") that fulfils the user's wish.
+export const MOD_GUIDE = `You are extending INFINITI, a browser app (plain JavaScript in the page, no build step) that shows the camera full-screen and is controlled with hand gestures, voice, mouse and touch. The interface is black and graphite "liquid glass" in an Apple-like style: smoked glass, white and silver highlights, color only where it means something (the accent color, red for delete). Write one modification ("Anpassung") that fulfils the user's wish.
 
 Return JSON with:
 - name: short German name (max 40 characters)
 - summary: one German sentence that says what changes
-- css: CSS to inject (may be ""). Available variables: --accent, --t1 (text), --t2, --t3, --t4, --font, --spring (easing). Classes: .glass (glass panel), .lq (glass button surface), .win (window, border-radius 34px), .whead (window header), .btn, .btn.primary, .rb (round button), .chip, .tile (app icon), .row/.group (settings lists). IDs: #wheel (half-circle app menu), #cc (control center), #as (assistant overlay), #toasts. Never hide #cam (camera) or #cur (hand cursor) unless asked.
+- css: CSS to inject (may be ""). Available variables: --accent (white by default), --on-accent (text and icons on an --accent surface), --silver, --graphite (dark tile gradient), --t1 (text), --t2, --t3, --t4, --font, --spring (easing). Classes: .glass (glass panel), .lq (glass button surface), .win (window, border-radius 34px), .whead (window header), .btn, .btn.primary, .rb (round button), .chip, .tile (app icon), .row/.group (settings lists). IDs: #wheel (half-circle app menu), #cc (control center), #as (assistant overlay), #toasts. Never hide #cam (camera) or #cur (hand cursor) unless asked.
 - js: the BODY of a function that receives the API object INFINITI (also window.INFINITI). Modern JavaScript, no import statements, no network requests, no eval, no localStorage access. It may return a cleanup function. Keep it under about 250 lines.
 
 API (INFINITI):
@@ -23,7 +23,7 @@ API (INFINITI):
 - every(ms, fn): interval, cleared automatically
 - on(event, fn): app events, removed automatically. Events: 'pose' (name: point|pinch|mpinch|fist|palm|victory|thumbsUp|open), 'swipe' ('left'|'right'), 'hold' ('palm'|'victory'|'thumbsUp'), 'pinch' ({x, y}), 'assistantOpen', 'assistantClose', 'windowOpen' (appId), 'windowClose' (appId)
 - hand(): the hand cursor { x, y, visible, pose }
-- settings.get(key), settings.set(key, value). Keys: accent (hex), dim (0..0.8), sounds, reduceMotion, showSkeleton, magnet (0..1), reach (1..2.2), speak, volume (0..1)
+- settings.get(key), settings.set(key, value). Keys: accent (hex), camLook (color|muted|mono), iconStyle (mono|color), dim (0..0.8), sounds, reduceMotion, showSkeleton, magnet (0..1), reach (1..2.2), speak, volume (0..1)
 - notes.add(text), timer.start(seconds, label), photo(), studio.add(shape, color, count) with shape cube|sphere|cylinder|torus|cone|pyramid, studio.clear()
 - loadThree(): Promise of the three.js module
 - layer: an element above the camera for overlays. It has pointer-events: none; set pointer-events: auto on interactive children.

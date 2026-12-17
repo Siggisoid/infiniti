@@ -24,7 +24,7 @@ export let active = null;
 export function build(win, ctx) {
   let strokes = []; // {c: color, w: width, t: 'pen'|'marker'|'erase', p: [x,y,x,y,...]} in screen px
   let redo = [];
-  let color = store.get('draw.color', '#64d2ff');
+  let color = store.get('draw.color', '#ffffff');
   let size = store.get('draw.size', 9);
   let tool = store.get('draw.tool', 'pen');
   let cur = null; // stroke being drawn

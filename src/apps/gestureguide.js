@@ -21,7 +21,7 @@ export const GESTURES = [
   { id: 'mpinch', title: 'Menü', how: 'Daumen und Mittelfinger zusammen', does: 'Öffnet das Halbkreis-Menü um deinen Finger. Hand in eine Richtung bewegen, loslassen.', art: () => handSVG('mpinch') },
   { id: 'fist', title: 'Greifen', how: 'Faust machen', does: 'Greift Fenster und 3D-Objekte: bewegen, zu dir heranziehen, Handgelenk drehen.', art: () => handSVG('fist') },
   { id: 'palm', title: 'Schließen', how: 'Offene Hand still halten', does: 'Schließt das Menü, den Assistenten oder das vorderste Fenster.', art: () => handSVG('palm', { extra: 'hold' }) },
-  { id: 'victory', title: 'Foto', how: 'Victory-Zeichen ✌️ halten', does: 'Macht ein Foto: Kamerabild mit 3D-Objekten und Zeichnungen.', art: () => handSVG('victory', { extra: 'hold' }) },
+  { id: 'victory', title: 'Foto', how: 'Victory-Zeichen halten', does: 'Macht ein Foto: Kamerabild mit 3D-Objekten und Zeichnungen.', art: () => handSVG('victory', { extra: 'hold' }) },
   { id: 'thumbsUp', title: 'Bestätigen', how: 'Daumen hoch halten', does: 'Drückt den Hauptknopf, zum Beispiel „Starten“ oder „Weiter“.', art: () => handSVG('thumbsUp', { extra: 'hold' }) },
   { id: 'swipe', title: 'Wischen', how: 'Offene Hand schnell zur Seite', does: 'Holt das nächste Fenster nach vorn. In Fotos: nächstes Bild.', art: () => handSVG('palm', { extra: 'swipe' }) },
   { id: 'zoom', title: 'Zoomen', how: 'Beide Hände tippen und auseinanderziehen', does: 'Vergrößert Fenster, skaliert und dreht 3D-Objekte.', art: () => twoHandsSVG() },
@@ -79,24 +79,24 @@ export function build(win, ctx) {
 
   // ---------- fine tuning ----------
   const tune = h('div.group',
-    row({ icon: 'hand', color: '#0a84ff', title: 'Steuerhand', sub: 'Welche Hand den Zeiger bewegt', control: settingSeg('hand', [{ value: 'right', label: 'Rechts' }, { value: 'left', label: 'Links' }, { value: 'auto', label: 'Auto' }], 'Steuerhand') }),
-    sliderRow({ icon: 'expand', color: '#5e5ce6', title: 'Reichweite', sub: 'Größer = kleine Handbewegungen reichen bis zum Rand', slider: settingSlider('reach', { min: 1, max: 2.2, step: 0.05, label: 'Reichweite' }) }),
-    sliderRow({ icon: 'wave', color: '#30d158', title: 'Ruhige Hand', sub: 'Mehr Glättung gegen Zittern, etwas mehr Verzögerung', slider: settingSlider('smoothing', { min: 0, max: 1, step: 0.05, label: 'Glättung' }) }),
-    sliderRow({ icon: 'bolt', color: '#ff9f0a', title: 'Tipp-Empfindlichkeit', sub: 'Höher = Finger müssen sich weniger nah kommen', slider: settingSlider('pinchSens', { min: 0, max: 1, step: 0.05, label: 'Tipp-Empfindlichkeit' }) }),
-    sliderRow({ icon: 'sparkle', color: '#bf5af2', title: 'Magnet', sub: 'Wie stark Knöpfe den Zeiger anziehen', slider: settingSlider('magnet', { min: 0, max: 1, step: 0.05, label: 'Magnet' }) }),
-    row({ icon: 'flip', color: '#64d2ff', title: 'Kamera spiegeln', sub: 'Wie ein Spiegel (empfohlen)', control: settingToggle('mirror', 'Kamera spiegeln') }),
-    row({ icon: 'eye', color: '#8e8e93', title: 'Hand-Skelett zeigen', control: settingToggle('showSkeleton', 'Hand-Skelett zeigen') }),
-    row({ icon: 'info', color: '#ff375f', title: 'Gesten-Hinweise', sub: 'Kurze Einblendung, welche Geste erkannt wurde', control: settingToggle('gestureHints', 'Gesten-Hinweise') }),
+    row({ icon: 'hand', title: 'Steuerhand', sub: 'Welche Hand den Zeiger bewegt', control: settingSeg('hand', [{ value: 'right', label: 'Rechts' }, { value: 'left', label: 'Links' }, { value: 'auto', label: 'Auto' }], 'Steuerhand') }),
+    sliderRow({ icon: 'expand', title: 'Reichweite', sub: 'Größer = kleine Handbewegungen reichen bis zum Rand', slider: settingSlider('reach', { min: 1, max: 2.2, step: 0.05, label: 'Reichweite' }) }),
+    sliderRow({ icon: 'wave', title: 'Ruhige Hand', sub: 'Mehr Glättung gegen Zittern, etwas mehr Verzögerung', slider: settingSlider('smoothing', { min: 0, max: 1, step: 0.05, label: 'Glättung' }) }),
+    sliderRow({ icon: 'bolt', title: 'Tipp-Empfindlichkeit', sub: 'Höher = Finger müssen sich weniger nah kommen', slider: settingSlider('pinchSens', { min: 0, max: 1, step: 0.05, label: 'Tipp-Empfindlichkeit' }) }),
+    sliderRow({ icon: 'sparkle', title: 'Magnet', sub: 'Wie stark Knöpfe den Zeiger anziehen', slider: settingSlider('magnet', { min: 0, max: 1, step: 0.05, label: 'Magnet' }) }),
+    row({ icon: 'flip', title: 'Kamera spiegeln', sub: 'Wie ein Spiegel (empfohlen)', control: settingToggle('mirror', 'Kamera spiegeln') }),
+    row({ icon: 'eye', title: 'Hand-Skelett zeigen', control: settingToggle('showSkeleton', 'Hand-Skelett zeigen') }),
+    row({ icon: 'info', title: 'Gesten-Hinweise', sub: 'Kurze Einblendung, welche Geste erkannt wurde', control: settingToggle('gestureHints', 'Gesten-Hinweise') }),
   );
   // ---------- touch (iPad): the finger gestures, as a quick reference ----------
   const touch = coarsePointer ? [
     h('div.h-sec', { text: 'Mit den Fingern' }),
     h('div.group',
-      row({ icon: 'touch', color: '#0a84ff', title: 'Lange drücken', sub: 'Auf den Hintergrund: öffnet das Menü. Finger in eine Richtung ziehen, loslassen öffnet die App.' }),
-      row({ icon: 'sparkle', color: '#bf5af2', title: 'Mit zwei Fingern tippen', sub: 'Auf eine freie Stelle: ruft den Assistenten.' }),
-      row({ icon: 'scale', color: '#30d158', title: 'Zwei Finger auseinanderziehen oder drehen', sub: 'Vergrößert Fenster, zoomt Zeichnungen, skaliert und dreht 3D-Objekte.' }),
-      row({ icon: 'move', color: '#ff9f0a', title: 'Titelleiste ziehen', sub: 'Verschiebt ein Fenster. Die Ecke unten rechts ändert seine Größe.' }),
-      row({ icon: 'drum', color: '#ff375f', title: 'Mehrere Finger gleichzeitig', sub: 'Spielt in „Musik“ Akkorde auf den Pads.' }),
+      row({ icon: 'touch', title: 'Lange drücken', sub: 'Auf den Hintergrund: öffnet das Menü. Finger in eine Richtung ziehen, loslassen öffnet die App.' }),
+      row({ icon: 'sparkle', title: 'Mit zwei Fingern tippen', sub: 'Auf eine freie Stelle: ruft den Assistenten.' }),
+      row({ icon: 'scale', title: 'Zwei Finger auseinanderziehen oder drehen', sub: 'Vergrößert Fenster, zoomt Zeichnungen, skaliert und dreht 3D-Objekte.' }),
+      row({ icon: 'move', title: 'Titelleiste ziehen', sub: 'Verschiebt ein Fenster. Die Ecke unten rechts ändert seine Größe.' }),
+      row({ icon: 'drum', title: 'Mehrere Finger gleichzeitig', sub: 'Spielt in „Musik“ Akkorde auf den Pads.' }),
     ),
   ] : [];
 
@@ -181,7 +181,7 @@ export function build(win, ctx) {
       g.lineCap = 'round';
       g.lineWidth = 3;
       g.strokeStyle = hd.primary ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.45)';
-      g.shadowColor = 'rgba(100,180,255,0.9)';
+      g.shadowColor = 'rgba(255,255,255,0.6)';
       g.shadowBlur = hd.primary ? 12 : 0;
       g.beginPath();
       for (const [a, b] of BONES) {
@@ -192,11 +192,14 @@ export function build(win, ctx) {
       g.shadowBlur = 0;
       for (let k = 0; k < 21; k++) {
         const tip = k === 4 || k === 8 || k === 12;
-        g.fillStyle = tip && hd.primary ? '#64d2ff' : '#fff';
+        const hot = tip && hd.primary;
+        g.fillStyle = hot ? '#fff' : 'rgba(255,255,255,0.72)';
+        g.shadowBlur = hot ? 10 : 0;
         g.beginPath();
         g.arc(X(P[k]), Y(P[k]), tip ? 5 : 3, 0, Math.PI * 2);
         g.fill();
       }
+      g.shadowBlur = 0;
     });
   }
 

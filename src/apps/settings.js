@@ -15,14 +15,17 @@ import { voice } from '../assistant/voice.js';
 export const spec = { w: 780, h: 700, minW: 360, minH: 460 };
 
 const SECTIONS = [
-  { id: 'claude', name: 'Claude', icon: 'sparkle', color: '#d97757' },
-  { id: 'hand', name: 'Hand & Gesten', icon: 'hand', color: '#0a84ff' },
-  { id: 'camera', name: 'Kamera', icon: 'camera', color: '#30d158' },
-  { id: 'voice', name: 'Sprache & Zuhören', icon: 'mic', color: '#ff9f0a' },
-  { id: 'look', name: 'Darstellung', icon: 'palette', color: '#bf5af2' },
-  { id: 'data', name: 'Daten & Info', icon: 'info', color: '#8e8e93' },
+  { id: 'claude', name: 'Claude', icon: 'sparkle' },
+  { id: 'hand', name: 'Hand & Gesten', icon: 'hand' },
+  { id: 'camera', name: 'Kamera', icon: 'camera' },
+  { id: 'voice', name: 'Sprache & Zuhören', icon: 'mic' },
+  { id: 'look', name: 'Darstellung', icon: 'palette' },
+  { id: 'data', name: 'Daten & Info', icon: 'info' },
 ];
-const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#30d158', '#64d2ff'];
+const ACCENTS = [
+  ['#f2f2f7', 'Weiß'], ['#aeaeb2', 'Silber'], ['#0a84ff', 'Blau'], ['#5e5ce6', 'Indigo'],
+  ['#bf5af2', 'Lila'], ['#ff375f', 'Pink'], ['#ff9f0a', 'Orange'], ['#64d2ff', 'Hellblau'],
+];
 const KEY_URL = 'https://platform.claude.com/keys/api-keys';
 
 export function build(win, ctx, opts = {}) {
@@ -35,12 +38,12 @@ export function build(win, ctx, opts = {}) {
   function section(id, ...content) {
     const meta = SECTIONS.find((s) => s.id === id);
     const el = h('section.se-sec', { 'data-sec': id },
-      h('h2.se-h', h('span.ico', { style: { background: meta.color }, html: ic[meta.icon] }), meta.name),
+      h('h2.se-h', h('span.ico', { html: ic[meta.icon] }), meta.name),
       ...content,
     );
     secs.set(id, el);
     main.append(el);
-    const b = h('button.se-nb', { 'aria-label': meta.name }, h('span.ico', { style: { background: meta.color }, html: ic[meta.icon] }), h('span', { text: meta.name }));
+    const b = h('button.se-nb', { 'aria-label': meta.name }, h('span.ico', { html: ic[meta.icon] }), h('span', { text: meta.name }));
     b.addEventListener('click', () => go(id));
     navBtns.set(id, b);
     nav.append(b);
@@ -122,8 +125,8 @@ export function build(win, ctx, opts = {}) {
   const modelSeg = settingSeg('model', MODELS.map((m) => ({ value: m.id, label: m.label })), 'Modell');
   const modeSeg = settingSeg('aiMode', [{ value: 'fast', label: 'Schnell' }, { value: 'smart', label: 'Gründlich' }], 'Antwortmodus');
   const claudeGroup = h('div.group',
-    row({ icon: 'sparkle', color: '#d97757', title: 'Modell', sub: 'Opus ist am klügsten, Haiku am schnellsten', control: modelSeg }),
-    row({ icon: 'bolt', color: '#ff9f0a', title: 'Antworten', sub: 'Schnell für Gespräche, gründlich für knifflige Fragen', control: modeSeg }),
+    row({ icon: 'sparkle', title: 'Modell', sub: 'Opus ist am klügsten, Haiku am schnellsten', control: modelSeg }),
+    row({ icon: 'bolt', title: 'Antworten', sub: 'Schnell für Gespräche, gründlich für knifflige Fragen', control: modeSeg }),
   );
   const accountNote = note('Du nutzt INFINITI in claude.ai: Claude läuft über dein eigenes Claude-Konto, kein Schlüssel nötig.');
   section('claude',
@@ -163,14 +166,14 @@ export function build(win, ctx, opts = {}) {
   // ================= Hand =================
   section('hand',
     h('div.group',
-      row({ icon: 'hand', color: '#0a84ff', title: 'Handsteuerung', sub: 'Zeiger und Gesten über die Kamera', control: settingToggle('handControl', 'Handsteuerung') }),
-      row({ icon: 'hand', color: '#5e5ce6', title: 'Steuerhand', control: settingSeg('hand', [{ value: 'right', label: 'Rechts' }, { value: 'left', label: 'Links' }, { value: 'auto', label: 'Auto' }], 'Steuerhand') }),
-      sliderRow({ icon: 'expand', color: '#5e5ce6', title: 'Reichweite', sub: 'Größer = kleine Bewegungen reichen bis zum Rand', slider: settingSlider('reach', { min: 1, max: 2.2, step: 0.05, label: 'Reichweite' }) }),
-      sliderRow({ icon: 'wave', color: '#30d158', title: 'Ruhige Hand', sub: 'Glättung gegen Zittern', slider: settingSlider('smoothing', { min: 0, max: 1, step: 0.05, label: 'Glättung' }) }),
-      sliderRow({ icon: 'bolt', color: '#ff9f0a', title: 'Tipp-Empfindlichkeit', slider: settingSlider('pinchSens', { min: 0, max: 1, step: 0.05, label: 'Tipp-Empfindlichkeit' }) }),
-      sliderRow({ icon: 'sparkle', color: '#bf5af2', title: 'Magnet', sub: 'Wie stark Knöpfe den Zeiger anziehen', slider: settingSlider('magnet', { min: 0, max: 1, step: 0.05, label: 'Magnet' }) }),
-      row({ icon: 'eye', color: '#8e8e93', title: 'Hand-Skelett zeigen', control: settingToggle('showSkeleton', 'Hand-Skelett zeigen') }),
-      row({ icon: 'info', color: '#ff375f', title: 'Gesten-Hinweise', control: settingToggle('gestureHints', 'Gesten-Hinweise') }),
+      row({ icon: 'hand', title: 'Handsteuerung', sub: 'Zeiger und Gesten über die Kamera', control: settingToggle('handControl', 'Handsteuerung') }),
+      row({ icon: 'hand', title: 'Steuerhand', control: settingSeg('hand', [{ value: 'right', label: 'Rechts' }, { value: 'left', label: 'Links' }, { value: 'auto', label: 'Auto' }], 'Steuerhand') }),
+      sliderRow({ icon: 'expand', title: 'Reichweite', sub: 'Größer = kleine Bewegungen reichen bis zum Rand', slider: settingSlider('reach', { min: 1, max: 2.2, step: 0.05, label: 'Reichweite' }) }),
+      sliderRow({ icon: 'wave', title: 'Ruhige Hand', sub: 'Glättung gegen Zittern', slider: settingSlider('smoothing', { min: 0, max: 1, step: 0.05, label: 'Glättung' }) }),
+      sliderRow({ icon: 'bolt', title: 'Tipp-Empfindlichkeit', slider: settingSlider('pinchSens', { min: 0, max: 1, step: 0.05, label: 'Tipp-Empfindlichkeit' }) }),
+      sliderRow({ icon: 'sparkle', title: 'Magnet', sub: 'Wie stark Knöpfe den Zeiger anziehen', slider: settingSlider('magnet', { min: 0, max: 1, step: 0.05, label: 'Magnet' }) }),
+      row({ icon: 'eye', title: 'Hand-Skelett zeigen', control: settingToggle('showSkeleton', 'Hand-Skelett zeigen') }),
+      row({ icon: 'info', title: 'Gesten-Hinweise', control: settingToggle('gestureHints', 'Gesten-Hinweise') }),
     ),
     h('div.se-btns', btn('Gesten üben', () => ctx.apps.open('gestures'), 'lq', 'hand')),
   );
@@ -184,7 +187,7 @@ export function build(win, ctx, opts = {}) {
     const items = [{ deviceId: '', label: 'Automatisch (Frontkamera)' }, ...devs];
     devList.replaceChildren(...items.map((d, i) => {
       const on = d.deviceId === curId;
-      const r = row({ icon: 'camera', color: on ? '#30d158' : '#3a3a3c', title: d.label || 'Kamera ' + i, control: h('span.se-check' + (on ? '.on' : ''), { html: ic.check }), onClick: () => settings.set('cameraId', d.deviceId) });
+      const r = row({ icon: 'camera', title: d.label || 'Kamera ' + i, control: h('span.se-check' + (on ? '.on' : ''), { html: ic.check }), onClick: () => settings.set('cameraId', d.deviceId) });
       return r;
     }));
     ctx.input.invalidate();
@@ -196,8 +199,9 @@ export function build(win, ctx, opts = {}) {
   }
   section('camera',
     h('div.group',
-      row({ icon: 'camera', color: '#30d158', title: 'Kamera', sub: 'Hintergrund und Handsteuerung', control: settingToggle('cameraOn', 'Kamera') }),
-      sliderRow({ icon: 'sun', color: '#ffd60a', title: 'Hintergrund abdunkeln', sub: 'Mehr Kontrast für Fenster und Menü', slider: settingSlider('dim', { min: 0, max: 0.8, step: 0.02, label: 'Abdunkeln' }) }),
+      row({ icon: 'camera', title: 'Kamera', sub: 'Hintergrund und Handsteuerung', control: settingToggle('cameraOn', 'Kamera') }),
+      row({ icon: 'image', title: 'Kamerabild', sub: 'So erscheint das Bild hinter der App. Fotos bleiben in Farbe.', control: settingSeg('camLook', [{ value: 'color', label: 'Farbe' }, { value: 'muted', label: 'Gedämpft' }, { value: 'mono', label: 'Schwarzweiß' }], 'Kamerabild') }),
+      sliderRow({ icon: 'sun', title: 'Hintergrund abdunkeln', sub: 'Mehr Kontrast für Fenster und Menü', slider: settingSlider('dim', { min: 0, max: 0.8, step: 0.02, label: 'Abdunkeln' }) }),
     ),
     camErr,
     h('div.h-sec', { text: 'Kamera wählen' }),
@@ -214,13 +218,13 @@ export function build(win, ctx, opts = {}) {
     const vs = tts.voices();
     const cur = settings.get('sysVoice');
     if (!vs.length) {
-      voiceList.replaceChildren(row({ icon: 'volume', color: '#3a3a3c', title: inClaude() ? 'Claude-Stimme' : 'Keine deutsche Systemstimme gefunden', sub: inClaude() ? 'In claude.ai spricht INFINITI mit einer Claude-Stimme.' : 'Installiere eine deutsche Stimme in den Systemeinstellungen.' }));
+      voiceList.replaceChildren(row({ icon: 'volume', title: inClaude() ? 'Claude-Stimme' : 'Keine deutsche Systemstimme gefunden', sub: inClaude() ? 'In claude.ai spricht INFINITI mit einer Claude-Stimme.' : 'Installiere eine deutsche Stimme in den Systemeinstellungen.' }));
       return;
     }
     const items = [{ voiceURI: '', name: 'Automatisch (beste Stimme)' }, ...vs];
     voiceList.replaceChildren(...items.map((v) => {
       const on = (v.voiceURI || '') === (cur || '');
-      return row({ icon: 'volume', color: on ? '#ff9f0a' : '#3a3a3c', title: v.name, sub: v.lang || '', control: h('span.se-check' + (on ? '.on' : ''), { html: ic.check }), onClick: () => {
+      return row({ icon: 'volume', title: v.name, sub: v.lang || '', control: h('span.se-check' + (on ? '.on' : ''), { html: ic.check }), onClick: () => {
         settings.set('sysVoice', v.voiceURI || '');
         renderVoices();
         tts.speak('Hallo, ich bin Infiniti.');
@@ -232,13 +236,13 @@ export function build(win, ctx, opts = {}) {
   section('voice',
     voice.supported ? null : note(inClaude() ? 'In claude.ai ist das Mikrofon gesperrt: tippe im Assistenten auf das Mikrofon, um zu diktieren.' : 'Dieser Browser hat keine Spracherkennung. Nutze Chrome oder Edge, damit INFINITI dauerhaft zuhören kann.', 'warn'),
     h('div.group',
-      row({ icon: 'mic', color: '#ff9f0a', title: 'Immer zuhören', sub: 'Nötig für das Weckwort und Klatschen', control: settingToggle('listen', 'Immer zuhören') }),
-      row({ icon: 'sparkle', color: '#a5b4ff', title: '„Infiniti“ als Weckwort', control: settingToggle('wakeWord', 'Weckwort') }),
-      row({ icon: 'clap', color: '#ff375f', title: 'Zweimal klatschen', sub: 'Öffnet den Assistenten', control: settingToggle('clap', 'Klatschen') }),
-      sliderRow({ icon: 'wave', color: '#ff375f', title: 'Klatsch-Empfindlichkeit', slider: settingSlider('clapSens', { min: 0, max: 1, step: 0.05, label: 'Klatsch-Empfindlichkeit' }) }),
-      row({ icon: 'volume', color: '#30d158', title: 'Antworten vorlesen', control: settingToggle('speak', 'Antworten vorlesen') }),
-      sliderRow({ icon: 'bolt', color: '#64d2ff', title: 'Sprechtempo', slider: settingSlider('rate', { min: 0.7, max: 1.4, step: 0.05, label: 'Sprechtempo' }) }),
-      sliderRow({ icon: 'volume', color: '#0a84ff', title: 'Lautstärke', slider: settingSlider('volume', { min: 0, max: 1, step: 0.05, label: 'Lautstärke' }) }),
+      row({ icon: 'mic', title: 'Immer zuhören', sub: 'Nötig für das Weckwort und Klatschen', control: settingToggle('listen', 'Immer zuhören') }),
+      row({ icon: 'sparkle', title: '„Infiniti“ als Weckwort', control: settingToggle('wakeWord', 'Weckwort') }),
+      row({ icon: 'clap', title: 'Zweimal klatschen', sub: 'Öffnet den Assistenten', control: settingToggle('clap', 'Klatschen') }),
+      sliderRow({ icon: 'wave', title: 'Klatsch-Empfindlichkeit', slider: settingSlider('clapSens', { min: 0, max: 1, step: 0.05, label: 'Klatsch-Empfindlichkeit' }) }),
+      row({ icon: 'volume', title: 'Antworten vorlesen', control: settingToggle('speak', 'Antworten vorlesen') }),
+      sliderRow({ icon: 'bolt', title: 'Sprechtempo', slider: settingSlider('rate', { min: 0.7, max: 1.4, step: 0.05, label: 'Sprechtempo' }) }),
+      sliderRow({ icon: 'volume', title: 'Lautstärke', slider: settingSlider('volume', { min: 0, max: 1, step: 0.05, label: 'Lautstärke' }) }),
     ),
     h('div.se-btns', btn('Stimme testen', () => tts.speak('Hallo! Ich bin Infiniti. Sag einfach meinen Namen, wenn du etwas brauchst.'), 'lq', 'play')),
     h('div.h-sec', { text: 'Stimme' }),
@@ -246,8 +250,8 @@ export function build(win, ctx, opts = {}) {
   );
 
   // ================= Look =================
-  const accents = h('div.se-accents', ...ACCENTS.map((c) => {
-    const b = h('button.dr-sw', { 'aria-label': 'Akzentfarbe ' + c, style: { '--c': c } });
+  const accents = h('div.se-accents', ...ACCENTS.map(([c, name]) => {
+    const b = h('button.dr-sw', { 'aria-label': 'Akzentfarbe ' + name, title: name, style: { '--c': c } });
     b.dataset.c = c;
     b.addEventListener('click', () => {
       settings.set('accent', c);
@@ -261,9 +265,10 @@ export function build(win, ctx, opts = {}) {
   watchSetting(accents, 'accent', renderAccent);
   section('look',
     h('div.group',
-      row({ icon: 'palette', color: '#bf5af2', title: 'Akzentfarbe', control: accents }),
-      row({ icon: 'sparkle', color: '#5e5ce6', title: 'Bewegung reduzieren', sub: 'Weniger Animationen', control: settingToggle('reduceMotion', 'Bewegung reduzieren') }),
-      row({ icon: 'volume', color: '#30d158', title: 'Klänge', sub: 'Leise Töne beim Tippen, Öffnen und Schließen', control: settingToggle('sounds', 'Klänge') }),
+      row({ icon: 'palette', title: 'Akzentfarbe', sub: 'Für Knöpfe, Schalter und Regler', control: accents }),
+      row({ icon: 'grid', title: 'App-Symbole', sub: 'Im Menü, in den Fenstern und Tabs', control: settingSeg('iconStyle', [{ value: 'mono', label: 'Graphit' }, { value: 'color', label: 'Farbig' }], 'App-Symbole') }),
+      row({ icon: 'sparkle', title: 'Bewegung reduzieren', sub: 'Weniger Animationen', control: settingToggle('reduceMotion', 'Bewegung reduzieren') }),
+      row({ icon: 'volume', title: 'Klänge', sub: 'Leise Töne beim Tippen, Öffnen und Schließen', control: settingToggle('sounds', 'Klänge') }),
     ),
   );
 
@@ -288,8 +293,8 @@ export function build(win, ctx, opts = {}) {
   }, 'danger', 'trash');
   section('data',
     h('div.group',
-      row({ icon: 'star', color: '#5ac8fa', title: 'Tutorial', sub: 'Die Einführung noch einmal ansehen', control: btn('Starten', () => ctx.startTutorial?.(), 'lq s') }),
-      row({ icon: 'wand', color: '#ff7a50', title: 'Anpassungen', sub: 'Von Claude erstellte Änderungen an der App', control: btn('Verwalten', () => ctx.apps.open('customize'), 'lq s') }),
+      row({ icon: 'star', title: 'Tutorial', sub: 'Die Einführung noch einmal ansehen', control: btn('Starten', () => ctx.startTutorial?.(), 'lq s') }),
+      row({ icon: 'wand', title: 'Anpassungen', sub: 'Von Claude erstellte Änderungen an der App', control: btn('Verwalten', () => ctx.apps.open('customize'), 'lq s') }),
     ),
     h('div.se-btns', installBtn, resetBtn),
     note('Kamerabilder und Fotos bleiben auf diesem Gerät. Fragen an den Assistenten gehen an die Claude API. Die Spracherkennung von Chrome und Edge verarbeitet Sprache über die Server des Browser-Herstellers.'),
@@ -297,9 +302,11 @@ export function build(win, ctx, opts = {}) {
   );
 
   // ---------- navigation ----------
+  let picked = null; // section chosen in the nav; it stays marked even when it cannot scroll to the top
   function go(id, smooth = true) {
     const el = secs.get(id);
     if (!el) return;
+    picked = id;
     main.scrollTo({ top: el.offsetTop - 8, behavior: smooth ? 'smooth' : 'auto' });
     mark(id);
   }
@@ -307,6 +314,9 @@ export function build(win, ctx, opts = {}) {
     for (const [k, b] of navBtns) b.classList.toggle('on', k === id);
   }
   main.addEventListener('scroll', debounce(() => {
+    const atEnd = main.scrollTop + main.clientHeight >= main.scrollHeight - 4;
+    if (picked && atEnd && secs.get(picked).offsetTop >= main.scrollTop - 8) return mark(picked);
+    picked = null;
     let cur = SECTIONS[0].id;
     for (const [id, el] of secs) if (el.offsetTop - 60 <= main.scrollTop) cur = id;
     mark(cur);

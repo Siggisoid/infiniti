@@ -12,7 +12,7 @@ import { springAnimate, easeAnimate, done } from '../ui/anim.js';
 import { ai } from '../assistant/ai.js';
 
 let gid = 0;
-function orbSVG(c1 = '#c9d4ff', c2 = '#6b5cff') {
+function orbSVG(c1 = '#e5e5ea', c2 = '#5a5a5f') {
   const id = 'tg' + ++gid;
   return `<svg viewBox="0 0 64 64" aria-hidden="true" class="tut-orbart"><defs>
 <radialGradient id="${id}a" cx="38%" cy="34%" r="68%"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="${c1}"/><stop offset=".62" stop-color="${c2}"/><stop offset="1" stop-color="${c2}" stop-opacity="0"/></radialGradient>
@@ -35,7 +35,6 @@ const STEPS = [
     text: 'Halte deine rechte Hand vor die Kamera, etwa eine Armlänge entfernt. Dein Zeigefinger ist ab jetzt der Cursor.',
     alt: { mouse: 'Keine Kamera? Maus und Tastatur funktionieren überall genauso.', touch: 'Keine Kamera? Touch funktioniert überall genauso.' },
     art: () => handSVG('point'),
-    hot: '#64d2ff',
     gesture: 'point',
     live: () => {
       const hs = status.get('hand');
@@ -67,10 +66,10 @@ const STEPS = [
     text: 'Führe den Cursor zu einer Kugel: In der Nähe springt er von selbst darauf. Dann tippe Daumen und Zeigefinger kurz zusammen.',
     alt: { mouse: 'Mit der Maus: einfach anklicken.', touch: 'Mit Touch: einfach antippen.' },
     art: () => handSVG('pinch'),
-    hot: '#ffd60a',
     gesture: 'pinch',
     practice: (t) => {
-      const colors = [['#ffe680', '#ff9f0a'], ['#9fe7ff', '#0a84ff'], ['#ffb3d1', '#ff375f']];
+      // three pearls from bright silver to dark graphite: different enough to tell apart, no color needed
+      const colors = [['#ffffff', '#8e8e93'], ['#d1d1d6', '#48484a'], ['#aeaeb2', '#2c2c2e']];
       t.orbsLeft = colors.length;
       const box = h('div.tut-orbs');
       colors.forEach(([a, b], i) => {
@@ -96,7 +95,6 @@ const STEPS = [
     text: 'Halte Daumen und Mittelfinger zusammen: Das Menü öffnet sich als Halbkreis um deinen Finger. Mit allen Apps, Schaltern und offenen Fenstern.',
     alt: { mouse: 'Mit der Maus: Rechtsklick oder Leertaste.', touch: 'Mit Touch: lange auf den Hintergrund drücken.' },
     art: () => handSVG('mpinch'),
-    hot: '#bf5af2',
     gesture: 'mpinch',
     enter: (t) => [t.ctx.events.on('wheel:open', () => t.complete())],
   },
@@ -106,7 +104,6 @@ const STEPS = [
     text: 'Halte die Finger zusammen und bewege die Hand in Richtung einer App. Am Rand dreht sich das Rad weiter. Lass los, um sie zu öffnen, zum Beispiel Notizen.',
     alt: { mouse: 'Mit der Maus: Menü öffnen und eine App anklicken. Mausrad oder Pfeiltasten blättern.', touch: 'Mit Touch: lange drücken, auf eine App ziehen und loslassen.' },
     art: () => handSVG('mpinch', { extra: 'swipe' }),
-    hot: '#bf5af2',
     enter: (t) => [t.ctx.events.on('wheel:select', () => t.complete())],
   },
   {
@@ -115,7 +112,6 @@ const STEPS = [
     text: 'Mach über einem Fenster eine Faust und bewege sie: Das Fenster folgt dir. Näher zur Kamera macht es größer, weiter weg kleiner.',
     alt: { mouse: 'Mit der Maus: an der Titelleiste oder der Leiste unter dem Fenster ziehen.', touch: 'Mit Touch: an der Titelleiste oder der Leiste unter dem Fenster ziehen.' },
     art: () => handSVG('fist'),
-    hot: '#30d158',
     gesture: 'fist',
     extra: (t) => (t.ctx.wm.windows.length ? [] : [t.button('Notizen öffnen', 'note', () => t.ctx.apps.open('notes'))]),
     enter: (t) => {
@@ -135,7 +131,6 @@ const STEPS = [
     text: 'Wische mit der offenen Hand schnell nach links oder rechts: Das nächste Fenster kommt nach vorn. In Fotos blätterst du so durch deine Bilder.',
     alt: { mouse: 'Mit der Maus: Menü öffnen und unten auf ein Fenster klicken.', touch: 'Mit Touch: Menü öffnen und unten auf ein Fenster tippen.' },
     art: () => handSVG('palm', { extra: 'swipe' }),
-    hot: '#64d2ff',
     gesture: 'swipe',
     swipe: true,
   },
@@ -145,7 +140,6 @@ const STEPS = [
     text: 'Halte die offene Hand still, bis der Kreis voll ist: Das vordere Fenster schließt sich. So schließt du auch das Menü und den Assistenten.',
     alt: { mouse: 'Mit der Maus: das × unter dem Fenster oder die Taste Esc.', touch: 'Mit Touch: das × unter dem Fenster.' },
     art: () => handSVG('palm', { extra: 'hold' }),
-    hot: '#ff9f0a',
     gesture: 'palm',
     hold: 'palm',
   },
@@ -155,7 +149,6 @@ const STEPS = [
     text: 'Halte den Daumen hoch: INFINITI drückt den leuchtenden Hauptknopf. Probier es gleich hier aus, mit „Weiter“.',
     alt: { mouse: 'Mit der Maus: einfach auf „Weiter“ klicken.', touch: 'Mit Touch: einfach auf „Weiter“ tippen.' },
     art: () => handSVG('thumbsUp', { extra: 'hold' }),
-    hot: '#30d158',
     primary: 'Weiter',
   },
   {
@@ -164,7 +157,6 @@ const STEPS = [
     text: 'Zeig das Victory-Zeichen und halte es kurz: INFINITI macht ein Foto, mit allem, was du gerade siehst.',
     alt: { mouse: 'Ohne Geste: in der App Fotos auf den Auslöser.', touch: 'Ohne Geste: in der App Fotos auf den Auslöser.' },
     art: () => handSVG('victory', { extra: 'hold' }),
-    hot: '#ff375f',
     gesture: 'victory',
     hold: 'victory',
   },
@@ -174,7 +166,6 @@ const STEPS = [
     text: 'Im 3D Studio greifst du Objekte mit der Faust. Bewege die Faust zum Verschieben und dreh dein Handgelenk, um das Objekt zu drehen.',
     alt: { mouse: 'Mit der Maus: Objekt anklicken und ziehen. Das Mausrad zoomt.', touch: 'Mit Touch: Objekt antippen und ziehen. Mit zwei Fingern drehst und skalierst du es.' },
     art: () => handSVG('fist'),
-    hot: '#ff453a',
     extra: (t) => (t.ctx.wm.immersive?.app === 'studio' ? [] : [t.button('3D Studio öffnen', 'cube', () => t.openStudio())]),
     enter: (t) => [
       t.ctx.events.on('grab', (on, what) => !on && what === 'studio' && t.complete()),
@@ -187,7 +178,6 @@ const STEPS = [
     text: 'Tippe mit beiden Händen Daumen und Zeigefinger zusammen und zieh sie auseinander: Fenster und Objekte werden größer. Drehen geht genauso.',
     alt: { mouse: 'Ohne Hände: Fenster an der Ecke unten rechts größer ziehen.', touch: 'Mit Touch: zwei Finger auf ein Fenster oder Objekt legen und auseinanderziehen oder drehen.' },
     art: () => twoHandsSVG(),
-    hot: '#64d2ff',
     gesture: 'zoom',
     enter: (t) => [t.ctx.events.on('zoom', () => t.complete())],
   },
@@ -196,8 +186,7 @@ const STEPS = [
     title: 'Dein Assistent',
     text: 'Sag „Infiniti“ oder klatsche zweimal: INFINITI hört immer zu. Frag zum Beispiel „Mach drei blaue Kugeln“ oder „Timer fünf Minuten“.',
     alt: { mouse: 'Mit der Tastatur: Taste A. Oder im Menü: Assistent.', touch: 'Mit Touch: mit zwei Fingern gleichzeitig tippen. Oder im Menü: Assistent.' },
-    art: () => orbSVG('#d7dcff', '#7c6bff'),
-    hot: '#a5b4ff',
+    art: () => orbSVG('#f2f2f7', '#6e6e73'),
     live: () => {
       const l = status.get('listen');
       if (l === 'on') return { text: 'Ich höre zu …', tone: 'ok' };
@@ -214,8 +203,7 @@ const STEPS = [
     title: 'Claude verbinden',
     text: 'Verbinde Claude in den Einstellungen. Dann beantwortet INFINITI jede Frage und kann sich mit „Anpassen“ sogar selbst verändern, zum Beispiel: „Mach die App lila“.',
     alt: { mouse: 'Du kannst das auch später machen: Menü → Einstellungen → Claude.', touch: 'Du kannst das auch später machen: Menü → Einstellungen → Claude.' },
-    art: () => orbSVG('#ffd7c2', '#ff7a50'),
-    hot: '#ff7a50',
+    art: () => orbSVG('#e5e5ea', '#545458'),
     live: () => (ai.connected ? { text: 'Claude ist verbunden', tone: 'ok' } : { text: 'Noch nicht verbunden', tone: '' }),
     extra: (t) => (ai.connected ? [] : [t.button('Claude verbinden', 'link', () => t.ctx.apps.open('settings', null, { section: 'claude' }))]),
     enter: (t) => [
@@ -229,8 +217,7 @@ const STEPS = [
     id: 'done',
     title: 'Fertig!',
     text: 'Du kennst jetzt alles Wichtige. In der App „Gesten“ übst du jede Geste in Ruhe, und das Tutorial findest du jederzeit im Menü.',
-    art: () => orbSVG('#c8ffd8', '#30d158'),
-    hot: '#30d158',
+    art: () => orbSVG('#ffffff', '#8e8e93'),
     primary: 'Los geht’s',
     extra: (t) => [t.button('Gesten üben', 'hand', () => {
       t.finish();
@@ -292,7 +279,7 @@ class Tutorial {
     if (this.welcomeEl) return;
     const path = (cls) => `<path class="${cls}" d="${INFINITY_PATH}" pathLength="300"/>`;
     const logo = h('div.tw-logo', {
-      html: `<svg viewBox="0 0 120 60" aria-hidden="true"><defs><linearGradient id="twg" x1="0" x2="1"><stop offset="0" stop-color="#64d2ff"/><stop offset=".5" stop-color="#bf5af2"/><stop offset="1" stop-color="#ff375f"/></linearGradient></defs>${path('tw-base')}${path('tw-run')}${path('tw-run tw-run2')}</svg>`,
+      html: `<svg viewBox="0 0 120 60" aria-hidden="true"><defs><linearGradient id="twg" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#8e8e93"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs>${path('tw-base')}${path('tw-run')}${path('tw-run tw-run2')}</svg>`,
     });
     const feat = (icon, title, text) => h('div.tw-f', h('span.tw-fi', { html: ic[icon] }), h('div', h('b', { text: title }), h('small', { text })));
     const go = h('button.btn.l.primary.tw-go', { 'data-primary': '' }, h('span', { text: 'Tutorial starten' }));
@@ -362,7 +349,7 @@ class Tutorial {
 
     this.liveEl = h('div.tut-live');
     this.artEl = h('div.tut-art', { html: s.art() });
-    this.card.style.setProperty('--hot', s.hot || 'var(--accent)');
+    this.card.style.setProperty('--hot', 'var(--accent)');
     const txt = h('div.tut-txt',
       h('h3.tut-title', { text: s.title }),
       h('p.tut-text', { text: s.text }),

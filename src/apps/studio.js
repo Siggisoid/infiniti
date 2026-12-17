@@ -124,20 +124,20 @@ export function build(win, ctx) {
   scene.add(spot);
 
   const geos = makeGeometries();
-  const accent = () => new THREE.Color(settings.get('accent') || '#0a84ff');
+  const accent = () => new THREE.Color(settings.get('accent') || '#f2f2f7');
   const outlineMat = new THREE.MeshBasicMaterial({ color: accent(), side: THREE.BackSide, transparent: true, opacity: 0.6, depthWrite: false });
 
   // ---------- objects ----------
   let objs = []; // { id, shape, color, mat, group, mesh, sp, spT, lift, dying }
   let sel = null;
-  let defColor = store.get('studio.color', '#0a84ff');
+  let defColor = store.get('studio.color', '#f2f2f7');
   let defMat = store.get('studio.mat', 'glanz');
   let mode = store.get('studio.mode', 'move');
   let nextId = 1;
 
   function createObj(d, animate = true) {
     const group = new THREE.Group();
-    const mesh = new THREE.Mesh(geos[d.shape] || geos.cube, makeMaterial(d.mat || 'glanz', d.color || '#0a84ff'));
+    const mesh = new THREE.Mesh(geos[d.shape] || geos.cube, makeMaterial(d.mat || 'glanz', d.color || '#f2f2f7'));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);

@@ -27,8 +27,8 @@
 #cur.pressed .dot { transform: scale(0.6); }
 #cur[data-pose='fist'] .ring, #cur.grabbing .ring {
   transform: scale(1.1); border-width: 3px; border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 0 26px color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 0 24px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 #cur[data-pose='mpinch'] .ring { transform: scale(0.35); opacity: 0.4; }
 #cur .prog { position: absolute; left: -30px; top: -30px; width: 60px; height: 60px; transform: rotate(-90deg); opacity: 0; transition: opacity 0.2s; }

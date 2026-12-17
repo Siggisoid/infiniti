@@ -135,9 +135,9 @@ export class Caustic {
     const dx = Math.cos(p.phi), dy = Math.sin(p.phi); // light travel direction
     const N = Math.round(clamp((W * H) / 4200, 160, 300));
     const passes = [
-      { col: '255,92,72', dr: 0.994 },
-      { col: '120,255,170', dr: 1.0 },
-      { col: '110,150,255', dr: 1.007 },
+      { col: '178,170,164', dr: 0.996 },
+      { col: '164,166,168', dr: 1.0 },
+      { col: '152,160,174', dr: 1.004 },
     ];
     const lw = Math.max(1, 1.15 * this.dpr);
     g.lineWidth = lw;
@@ -176,14 +176,14 @@ export class Caustic {
     const core = g.createRadialGradient(fx, fy, 0, fx, fy, R * 0.32);
     const cb = clamp(0.18 + p.bright * 0.32, 0, 0.6);
     core.addColorStop(0, `rgba(255,255,255,${cb.toFixed(3)})`);
-    core.addColorStop(0.18, `rgba(200,220,255,${(cb * 0.35).toFixed(3)})`);
-    core.addColorStop(1, 'rgba(120,150,255,0)');
+    core.addColorStop(0.18, `rgba(222,224,230,${(cb * 0.35).toFixed(3)})`);
+    core.addColorStop(1, 'rgba(170,170,178,0)');
     g.fillStyle = core;
     g.fillRect(fx - R * 0.4, fy - R * 0.4, R * 0.8, R * 0.8);
 
     // a faint rim where the light touches the wall
     g.lineWidth = lw * 1.4;
-    g.strokeStyle = `rgba(190,205,255,${(0.035 + p.bright * 0.03).toFixed(3)})`;
+    g.strokeStyle = `rgba(214,216,222,${(0.035 + p.bright * 0.03).toFixed(3)})`;
     g.beginPath();
     g.arc(cx, cy, R, base - Math.PI / 2, base + Math.PI / 2);
     g.stroke();
@@ -198,7 +198,7 @@ export class Caustic {
       const y = cy + (m.y - 0.5) * H * 0.9;
       const tw = 0.5 + 0.5 * Math.sin(t * 2.2 + m.tw);
       const a = (0.05 + 0.25 * tw) * sp * Math.sin(Math.PI * clamp(m.y, 0, 1));
-      g.fillStyle = `rgba(220,230,255,${a.toFixed(3)})`;
+      g.fillStyle = `rgba(232,232,238,${a.toFixed(3)})`;
       g.fillRect(x, y, m.s * this.dpr, m.s * this.dpr);
     }
     g.globalCompositeOperation = 'source-over';

@@ -73,7 +73,10 @@ export const DEFAULTS = {
   model: 'claude-opus-5-5',
   aiMode: 'fast', // fast | smart
   // look
-  accent: '#0a84ff',
+  accent: '#f2f2f7',
+  camLook: 'mono', // color | muted | mono: how the camera picture behind the app looks
+  iconStyle: 'mono', // mono (graphite) | color: the app symbols
+  lookV: 2,
   reduceMotion: false,
   sounds: true,
   // customization
@@ -87,7 +90,14 @@ export const DEFAULTS = {
 class Settings extends Emitter {
   constructor() {
     super();
-    this.v = { ...DEFAULTS, ...(store.get('settings', {}) || {}) };
+    const saved = store.get('settings', {}) || {};
+    this.v = { ...DEFAULTS, ...saved };
+    // INFINITI 2.1 went from blue to graphite: move the old default accent along, keep a color someone picked
+    if ((saved.lookV || 1) < 2 && Object.keys(saved).length) {
+      if (saved.accent === '#0a84ff') this.v.accent = DEFAULTS.accent;
+      this.v.lookV = 2;
+      store.set('settings', this.v);
+    }
   }
   get(k) {
     return this.v[k];

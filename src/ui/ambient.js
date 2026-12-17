@@ -8,10 +8,10 @@ export class Ambient {
     this.running = false;
     this.t0 = performance.now();
     this.blobs = [
-      { hue: [10, 132, 255], r: 0.55, ax: 0.32, ay: 0.38, fx: 0.071, fy: 0.053, px: 0.3, py: 1.1 },
-      { hue: [94, 92, 230], r: 0.5, ax: 0.62, ay: 0.58, fx: 0.049, fy: 0.067, px: 2.1, py: 0.4 },
-      { hue: [100, 210, 255], r: 0.35, ax: 0.5, ay: 0.3, fx: 0.083, fy: 0.041, px: 4.2, py: 2.7 },
-      { hue: [191, 90, 242], r: 0.42, ax: 0.28, ay: 0.72, fx: 0.037, fy: 0.059, px: 1.4, py: 3.3 },
+      { hue: [118, 118, 124], r: 0.55, ax: 0.32, ay: 0.38, fx: 0.071, fy: 0.053, px: 0.3, py: 1.1 },
+      { hue: [72, 72, 78], r: 0.5, ax: 0.62, ay: 0.58, fx: 0.049, fy: 0.067, px: 2.1, py: 0.4 },
+      { hue: [176, 176, 182], r: 0.35, ax: 0.5, ay: 0.3, fx: 0.083, fy: 0.041, px: 4.2, py: 2.7 },
+      { hue: [92, 92, 98], r: 0.42, ax: 0.28, ay: 0.72, fx: 0.037, fy: 0.059, px: 1.4, py: 3.3 },
     ];
     this._size();
     addEventListener('resize', () => this._size());
@@ -55,7 +55,7 @@ export class Ambient {
     const W = c.width, H = c.height;
     const t = reducedMotion() ? 0 : (now - this.t0) / 1000;
     g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#020204';
+    g.fillStyle = '#030303';
     g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'lighter';
     const m = Math.max(W, H);

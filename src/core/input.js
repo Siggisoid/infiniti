@@ -606,7 +606,7 @@ class Input extends Emitter {
       g.lineWidth = 2.2;
       g.lineCap = 'round';
       g.strokeStyle = hd.primary ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)';
-      g.shadowColor = 'rgba(120,170,255,0.9)';
+      g.shadowColor = 'rgba(255,255,255,0.6)';
       g.shadowBlur = 10;
       g.beginPath();
       for (const [a, b] of CONNECTIONS) {

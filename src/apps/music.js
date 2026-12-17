@@ -613,7 +613,7 @@ export function build(win, ctx, opts = {}) {
       if (!wave || wave.length !== A.analyser.fftSize) wave = new Float32Array(A.analyser.fftSize);
       A.analyser.getFloatTimeDomainData(wave);
       g.lineWidth = 2;
-      g.strokeStyle = th ? 'rgba(160,200,255,0.75)' : 'rgba(255,255,255,0.25)';
+      g.strokeStyle = th ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.25)';
       g.beginPath();
       const n = 512;
       for (let i = 0; i < n; i++) {
@@ -630,8 +630,8 @@ export function build(win, ctx, opts = {}) {
       const rad = 26 + th.vol * 120;
       const grd = g.createRadialGradient(x, y, 0, x, y, rad);
       grd.addColorStop(0, 'rgba(255,255,255,0.95)');
-      grd.addColorStop(0.2, 'rgba(150,190,255,0.7)');
-      grd.addColorStop(1, 'rgba(90,120,255,0)');
+      grd.addColorStop(0.2, 'rgba(226,226,232,0.55)');
+      grd.addColorStop(1, 'rgba(160,160,168,0)');
       g.fillStyle = grd;
       g.beginPath();
       g.arc(x, y, rad, 0, Math.PI * 2);

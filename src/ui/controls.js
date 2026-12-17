@@ -142,10 +142,10 @@ export function settingSeg(key, options, label) {
   return s;
 }
 
-/** A settings-style row: icon, title, subtitle and a trailing control. */
-export function row({ icon, color = 'var(--accent)', title, sub, control, onClick } = {}) {
+/** A settings-style row: graphite icon, title, subtitle and a trailing control. */
+export function row({ icon, title, sub, control, onClick } = {}) {
   const r = h('div.row');
-  if (icon) r.append(h('span.ico', { style: { background: color }, html: ic[icon] || '' }));
+  if (icon) r.append(h('span.ico', { html: ic[icon] || '' }));
   const lbl = h('div.lbl', h('b', { text: title || '' }));
   if (sub) lbl.append(h('small', { text: sub }));
   r.append(lbl);
@@ -160,8 +160,8 @@ export function row({ icon, color = 'var(--accent)', title, sub, control, onClic
 }
 
 /** Row with a full-width slider under the title. */
-export function sliderRow({ icon, color, title, sub, slider: s }) {
-  const r = row({ icon, color, title, sub });
+export function sliderRow({ icon, title, sub, slider: s }) {
+  const r = row({ icon, title, sub });
   r.classList.add('col');
   r.append(h('div.slwrap', s));
   return r;

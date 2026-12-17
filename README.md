@@ -6,6 +6,7 @@
 
 - **Halbkreis-Menü um deinen Finger:** Halte Daumen und Mittelfinger zusammen. Das Menü öffnet sich als Halbkreis um deinen Zeigefinger. Bewege die Hand in Richtung einer App und lass los, um sie zu öffnen. Am Rand dreht sich das Rad weiter, bis du die Hand zurückbewegst.
 - **Kontrollzentrum:** Es erscheint zusammen mit dem Menü. Es zeigt Schalter, Status und deine offenen Fenster als Tabs.
+- **Schwarz-graues Design:** Rauchglas mit weißen und silbernen Akzenten. Farbe gibt es nur, wo sie etwas bedeutet, zum Beispiel Rot für Löschen und Stopp. Unter Einstellungen → Darstellung wählst du eine Akzentfarbe und auf Wunsch farbige App-Symbole. Unter Einstellungen → Kamera stellst du das Kamerabild ein: Schwarzweiß (Standard), Gedämpft oder Farbe. Fotos bleiben immer farbig.
 - **KI-Assistent:** INFINITI hört immer zu. Sag „Infiniti“ oder klatsche zweimal. Der Assistent ist dunkel, mit einer animierten Lichtform.
 - **Claude verbinden:** Mit Claude beantwortet der Assistent jede Frage und steuert die App. Mit „Anpassen“ verändert Claude INFINITI sogar selbst.
 - **Apps:**

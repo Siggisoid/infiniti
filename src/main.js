@@ -10,7 +10,7 @@ import './styles/apps.css';
 import './styles/tutorial.css';
 
 import { h, clamp, Emitter, norm } from './core/util.js';
-import { settings } from './core/store.js';
+import { settings, DEFAULTS } from './core/store.js';
 import { status } from './core/status.js';
 import { camera } from './core/camera.js';
 import { tracker } from './core/tracker.js';
@@ -454,15 +454,37 @@ voice.on('state', syncMicDot);
 status.on('change:clap', syncMicDot);
 
 // ---------------------------------------------------------------- settings that change the whole app
+// the camera picture behind the app; the same three filters in every look, so a change fades smoothly
+const CAM_LOOKS = {
+  color: 'saturate(1) brightness(1) contrast(1)',
+  muted: 'saturate(0.3) brightness(0.86) contrast(1.05)',
+  mono: 'saturate(0) brightness(0.84) contrast(1.1)',
+};
+/** Relative luminance (0 black … 1 white) of a #rrggbb color. */
+function luminance(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  if (!Number.isFinite(n)) return 0;
+  const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+}
 function applyLook() {
-  const rs = document.documentElement.style;
-  rs.setProperty('--accent', settings.get('accent'));
+  const root = document.documentElement;
+  const rs = root.style;
+  const accent = /^#[0-9a-f]{6}$/i.test(settings.get('accent')) ? settings.get('accent') : DEFAULTS.accent;
+  // light accents (white, silver, orange, light blue) carry dark text and a neutral text selection
+  const light = luminance(accent) > 0.36;
+  rs.setProperty('--accent', accent);
+  rs.setProperty('--on-accent', light ? '#111' : '#fff');
+  rs.setProperty('--sel', light ? 'rgba(255, 255, 255, 0.26)' : `color-mix(in srgb, ${accent} 55%, transparent)`);
   rs.setProperty('--dim', String(settings.get('dim')));
-  document.documentElement.classList.toggle('reduce', !!settings.get('reduceMotion') || motionQuery.matches);
+  rs.setProperty('--cam-f', CAM_LOOKS[settings.get('camLook')] || CAM_LOOKS.mono);
+  root.classList.toggle('mono-ic', settings.get('iconStyle') !== 'color');
+  root.classList.toggle('reduce', !!settings.get('reduceMotion') || motionQuery.matches);
 }
 motionQuery.addEventListener?.('change', applyLook);
+const LOOK_KEYS = new Set(['accent', 'dim', 'camLook', 'iconStyle', 'reduceMotion', '*']);
 settings.on('change', (k) => {
-  if (k === 'accent' || k === 'dim' || k === 'reduceMotion' || k === '*') applyLook();
+  if (LOOK_KEYS.has(k)) applyLook();
   if (k === 'cameraOn' || k === '*') startCamera();
   if (k === 'cameraId' && settings.get('cameraOn')) {
     camera.stop();
@@ -527,6 +549,7 @@ const SETTING_INFO = {
   dim: ['number', 'Abdunkeln', 0, 0.8], volume: ['number', 'Lautstärke', 0, 1], reach: ['number', 'Reichweite', 1, 2.2],
   magnet: ['number', 'Magnet', 0, 1], rate: ['number', 'Sprechtempo', 0.7, 1.4],
   accent: ['color', 'Akzentfarbe'], model: ['model', 'Modell'], aiMode: ['mode', 'Antwortmodus'], hand: ['hand', 'Steuerhand'],
+  camLook: ['camlook', 'Kamerabild'], iconStyle: ['icons', 'App-Symbole'],
 };
 const MODEL_IDS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
 const appName = (id) => apps.get(id)?.name || id;
@@ -576,6 +599,8 @@ function setSetting(key, value) {
   } else if (type === 'model' && !MODEL_IDS.includes(value)) throw new Error('Unbekanntes Modell');
   else if (type === 'mode' && !['fast', 'smart'].includes(value)) throw new Error('fast oder smart erwartet');
   else if (type === 'hand' && !['left', 'right', 'auto'].includes(value)) throw new Error('left, right oder auto erwartet');
+  else if (type === 'camlook' && !Object.hasOwn(CAM_LOOKS, value)) throw new Error('color, muted oder mono erwartet');
+  else if (type === 'icons' && !['mono', 'color'].includes(value)) throw new Error('mono oder color erwartet');
   settings.set(key, v);
   return type === 'boolean' ? `${label} ist ${v ? 'an' : 'aus'}.` : `${label} ist eingestellt.`;
 }
@@ -770,7 +795,7 @@ function makeTools() {
       description:
         'Ändert eine Einstellung. Schlüssel: ' +
         Object.entries(SETTING_INFO).map(([k, v]) => `${k} (${v[1]}, ${v[0]}${v[0] === 'number' ? ' ' + v[2] + '–' + v[3] : ''})`).join(', ') +
-        '. model: ' + MODEL_IDS.join(' | ') + '. aiMode: fast | smart. hand: left | right | auto. color: Hex wie #0a84ff.',
+        '. model: ' + MODEL_IDS.join(' | ') + '. aiMode: fast | smart. hand: left | right | auto. camLook: color | muted | mono (Kamerabild farbig, gedämpft, schwarzweiß). iconStyle: mono (graphitgraue Symbole) | color. color: Hex wie #f2f2f7 (Weiß, Standard) oder #0a84ff.',
       input_schema: {
         type: 'object',
         properties: {

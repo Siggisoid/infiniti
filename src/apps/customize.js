@@ -200,7 +200,7 @@ export function build(win, ctx, opts = {}) {
           toast(`„${m.name}“ gelöscht`, { icon: 'trash' });
         }, 's');
         return h('div.row',
-          h('span.ico', { style: { background: m.enabled ? '#ff7a50' : '#3a3a3c' }, html: ic.wand }),
+          h('span.ico' + (m.enabled ? '' : '.off'), { html: ic.wand }),
           h('div.lbl', h('b', { text: m.name }), h('small', { text: m.error ? 'Fehler: ' + m.error : m.summary })),
           edit, del, tg,
         );

@@ -17,6 +17,7 @@ export class Wheel extends Emitter {
     this.offset = 0;
     this.offT = 0;
     this.hovered = -1;
+    this.hoverLog = [];
     this.openP = 0;
     this.openV = 0;
     this.target = 0;
@@ -99,6 +100,7 @@ export class Wheel extends Emitter {
     this.offT = clamp(Math.round(this.offT), 0, this.maxOff);
     this.offset = this.offT;
     this.hovered = -1;
+    this.hoverLog = [];
     this.selected = -1;
     this.target = 1;
     this.el.classList.add('show');
@@ -122,14 +124,17 @@ export class Wheel extends Emitter {
     this.hy = y;
   }
 
-  /** End of a tracking gesture. */
-  release() {
+  /** End of a tracking gesture. `at`: when it ended; the app hovered `lookback` ms before that,
+   *  for at least `dwell` ms, is opened (a hand's release moves the pointer, a finger's does not). */
+  release({ at = performance.now(), lookback = 0, dwell = 0 } = {}) {
     if (!this.tracking) return;
     const dt = performance.now() - this.t0;
     this.pointerId = null;
     this._spin(0);
-    if (this.hovered >= 0) this.select(this.hovered);
-    else if (dt < 600 || this.maxDist < this.R * 0.3) {
+    const i = this._settled(at - lookback, dwell);
+    if (i >= 0) this.select(i);
+    // pointing at an app but not resting on it: stay open, a tap opens it
+    else if (this.hovered >= 0 || dt < 600 || this.maxDist < this.R * 0.3) {
       this.mode = 'sticky';
       this.el.classList.add('sticky');
       this._label(null); // "App wählen / Tippen zum Öffnen" instead of "Finger bewegen"
@@ -139,6 +144,13 @@ export class Wheel extends Emitter {
 
   cancel() {
     this.close();
+  }
+
+  /** The app hovered at time t, if it had been hovered for at least `dwell` ms by then; else -1. */
+  _settled(t, dwell) {
+    let e = null;
+    for (const x of this.hoverLog) if (x.t <= t) e = x;
+    return e && e.i >= 0 && t - e.t >= dwell ? e.i : -1;
   }
 
   toggle(x, y) {
@@ -205,6 +217,8 @@ export class Wheel extends Emitter {
   _hover(i) {
     if (i === this.hovered) return;
     this.hovered = i;
+    this.hoverLog.push({ i, t: performance.now() });
+    if (this.hoverLog.length > 12) this.hoverLog.shift();
     this._label(i >= 0 ? this.items[i] : null);
     if (i >= 0) {
       sfx.play('tick');
@@ -238,7 +252,8 @@ export class Wheel extends Emitter {
     const vx = this.hx - this.ox, vy = this.hy - this.oy;
     const d = Math.hypot(vx, vy);
     this.maxDist = Math.max(this.maxDist, d);
-    const dead = this.R * 0.24;
+    // a larger calm zone in the middle; once on an app, the hand may come back a little before it lets go
+    const dead = this.R * (this.hovered >= 0 ? 0.24 : 0.32);
     if (d < dead) {
       this._hover(-1);
       this._spin(0);
@@ -267,8 +282,10 @@ export class Wheel extends Emitter {
     }
     this._spin(spin);
     const f = clamp(s * n - 0.5, -0.49, n - 0.51);
-    const idx = clamp(Math.round(this.offset + f), 0, this.items.length - 1);
-    this._hover(idx);
+    const pos = this.offset + f;
+    // stay on the app until the hand is clearly over the next one: no flicker at the border between two
+    const idx = this.hovered >= 0 && Math.abs(pos - this.hovered) < 0.65 ? this.hovered : Math.round(pos);
+    this._hover(clamp(idx, 0, this.items.length - 1));
   }
 
   _loop(now) {

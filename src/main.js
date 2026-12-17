@@ -154,7 +154,8 @@ input.on('menuDown', (x, y) => {
   }
   openMenu(x, y, 'track');
 });
-input.on('menuUp', () => wheel.release());
+// the fingers move while they part: choose the app the hand rested on just before letting go
+input.on('menuUp', (at) => wheel.release({ at, lookback: 120, dwell: 150 }));
 input.on('bgHold', (x, y, id) => openMenu(x, y, 'track', id));
 input.on('context', (x, y) => {
   if (assistant.isOpen) return;

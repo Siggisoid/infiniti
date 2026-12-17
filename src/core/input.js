@@ -307,12 +307,24 @@ class Input extends Emitter {
   }
 
   _menuDown(p) {
+    // the middle pinch came back within the grace time: it was one misread frame, the menu stays as it is
+    if (this._menuUpT) {
+      clearTimeout(this._menuUpT);
+      this._menuUpT = 0;
+      if (this.wheel?.tracking) return;
+    }
     this._cancelPendingClick();
     if (this.press?.src === 'hand') this._handUp({ cancel: true });
     this.emit('menuDown', p?.x ?? this.hand.x, p?.y ?? this.hand.y);
   }
   _menuUp() {
-    this.emit('menuUp');
+    const at = performance.now();
+    clearTimeout(this._menuUpT);
+    // one misread frame must not open an app: only a release that lasts counts
+    this._menuUpT = setTimeout(() => {
+      this._menuUpT = 0;
+      this.emit('menuUp', at);
+    }, 150);
   }
 
   _grabStart(hand) {

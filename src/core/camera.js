@@ -47,7 +47,7 @@ class Camera extends Emitter {
     }
     const id = settings.get('cameraId');
     const tries = [
-      { video: { deviceId: id ? { exact: id } : undefined, facingMode: id ? undefined : 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 60 } }, audio: false },
+      { video: { deviceId: id ? { exact: id } : undefined, facingMode: id ? undefined : 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false },
       { video: { facingMode: 'user' }, audio: false },
       { video: true, audio: false },
     ];

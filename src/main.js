@@ -936,6 +936,10 @@ async function boot() {
     });
   } else begin();
   requestAnimationFrame(() => document.documentElement.classList.add('ready'));
+  // a device that was too slow for the blurred glass once starts without it (see Input._fps)
+  try {
+    if (localStorage.getItem('infiniti.lite')) document.documentElement.classList.add('lite');
+  } catch {}
   const bootEl = document.getElementById('boot');
   if (bootEl) {
     bootEl.style.opacity = '0';

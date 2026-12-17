@@ -159,8 +159,8 @@ export class GestureEngine extends Emitter {
 
   _filterParams(heavy) {
     const s = this.opts.smoothing;
-    if (heavy) return [0.25, 0.0005];
-    return [lerp(2.4, 0.7, s), lerp(0.014, 0.004, s)];
+    if (heavy) return [0.7, 0.002];
+    return [lerp(3.2, 1.1, s), lerp(0.022, 0.008, s)];
   }
 
   /** Feed a HandLandmarker result. */

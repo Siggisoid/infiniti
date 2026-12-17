@@ -293,7 +293,9 @@ class Tracker extends Emitter {
       const t = performance.now();
       this.inflight = true;
       this.inflightAt = t;
-      createImageBitmap(v).then(
+      // a 640 px frame is copied and uploaded ~4x faster than 720p; the landmarks are relative, so nothing else changes
+      const small = !this.noResize && v.videoWidth > 640 ? { resizeWidth: 640, resizeHeight: Math.round((640 * v.videoHeight) / v.videoWidth), resizeQuality: 'low' } : undefined;
+      (small ? createImageBitmap(v, small) : createImageBitmap(v)).then(
         (bitmap) => {
           if (!this.running || gen !== this.gen) {
             bitmap.close();
@@ -308,6 +310,8 @@ class Tracker extends Emitter {
         },
         (e) => {
           this.inflight = false;
+          // a browser without resize options gets full frames from now on
+          if (small) return void (this.noResize = true);
           // some browsers cannot copy video frames into a bitmap: detect on the page instead
           if (++this.bitmapFails >= 20) this._workerToPage(e?.message || 'createImageBitmap');
         },

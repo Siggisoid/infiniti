@@ -566,13 +566,15 @@ class Input extends Emitter {
     const H = this.hand;
     const fresh = performance.now() - this.lastHandT < 500;
     const show = H.visible && fresh;
+    this._fps();
+    // layout is read before any style is written, so the browser never has to lay out twice in a frame
+    const t = show ? H.target : null;
+    let r = null;
+    if (t && t.isConnected && !t.hasAttribute('data-surface') && !this.press) r = t.getBoundingClientRect();
     this.cur.classList.toggle('on', show);
     if (show) {
       let tx = H.x, ty = H.y;
-      const t = H.target;
-      let r = null;
-      if (t && t.isConnected && !t.hasAttribute('data-surface') && !this.press) {
-        r = t.getBoundingClientRect();
+      if (r) {
         if (r.width < 280 && r.height < 160) {
           const pull = 0.12 + settings.get('magnet') * 0.3;
           tx = lerp(tx, r.left + r.width / 2, pull);
@@ -586,8 +588,9 @@ class Input extends Emitter {
       this.cur.classList.toggle('pressed', !!(this.press && this.press.src === 'hand'));
       this.tag.style.transform = `translate3d(${H.dx + 26}px, ${H.dy + 26}px, 0)`;
       if (r) {
-        const cs = getComputedStyle(t);
-        const br = parseFloat(cs.borderTopLeftRadius) || 12;
+        if (this._brEl !== t) this._br = parseFloat(getComputedStyle(t).borderTopLeftRadius) || 12;
+        this._brEl = t;
+        const br = this._br;
         const pad = 6;
         this.hl.style.transform = `translate3d(${r.left - pad}px, ${r.top - pad}px, 0)`;
         this.hl.style.width = r.width + pad * 2 + 'px';
@@ -605,6 +608,23 @@ class Input extends Emitter {
     }
     requestAnimationFrame(this._raf);
   };
+
+  // Slow device: when frames take long for 2 s, the glass stops blurring the live camera
+  // (that blur is redone for every camera frame and is the most expensive thing on screen).
+  _fps() {
+    const now = performance.now();
+    const dt = Math.min(100, now - (this._lastF || now));
+    this._lastF = now;
+    if (document.hidden || dt <= 0 || document.documentElement.classList.contains('lite')) return;
+    this._ft = this._ft ? this._ft * 0.95 + dt * 0.05 : dt;
+    this._slowSince = this._ft > 24 ? this._slowSince || now : 0;
+    if (this._slowSince && now - this._slowSince > 2000) {
+      document.documentElement.classList.add('lite');
+      try {
+        localStorage.setItem('infiniti.lite', '1');
+      } catch {}
+    }
+  }
 
   _skeleton(f) {
     const g = this.skel.getContext('2d');

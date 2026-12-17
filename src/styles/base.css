@@ -90,6 +90,10 @@ svg { display: block; flex: none; }
 #layer-ui > * { pointer-events: auto; }
 
 /* ---------- glass materials ---------- */
+/* .lite (slow devices): no live blur over the camera; darker glass keeps text readable */
+.lite *, .lite *::before, .lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.lite .glass { background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), rgba(17, 17, 19, 0.9); }
+.lite .lq { background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08)), rgba(30, 30, 33, 0.7); }
 /* smoked glass: it drains color from what lies behind it instead of boosting it, so the camera never tints the interface */
 .glass {
   position: relative;

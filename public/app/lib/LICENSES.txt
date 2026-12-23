@@ -1,0 +1,5 @@
+three.js r170 (three.js, GLTFExporter.js, RoomEnvironment.js, RoundedBoxGeometry.js): MIT License, Copyright 2010-2024 three.js authors, https://threejs.org
+qrcode-generator 1.4.4 (qrcode.js): MIT License, Copyright 2009 Kazuhiko Arase, https://github.com/kazuhikoarase/qrcode-generator
+MediaPipe Tasks Vision 1.4.0 (vision_bundle.js, ../../mediapipe/) and hand landmarker model (../../models/): Apache License 2.0, Copyright The MediaPipe Authors, https://github.com/google-ai-edge/mediapipe
+PeerJS 1.5.5 (peerjs.js): MIT License, Copyright 2015 Michelle Bu and Eric Zhang, https://peerjs.com
+Nunito (fonts/): SIL Open Font License 1.1, see fonts/OFL.txt

@@ -1,0 +1,4 @@
+__pycache__/
+.venv/
+# salted hashes of the premium codes: this repo is public, so they stay out
+assets/codes.json

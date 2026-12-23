@@ -25,7 +25,8 @@ function serviceWorkerManifest() {
         }
       };
       walk(outDir);
-      const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map')).sort();
+      // app/ is the new Infiniti, a page of its own: it does not belong in this app's offline copy
+      const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.startsWith('app/')).sort();
       const swPath = join(outDir, 'sw.js');
       const sw = readFileSync(swPath, 'utf8');
       const mark = '/*__PRECACHE__*/ null';

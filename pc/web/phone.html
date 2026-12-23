@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e6e9ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Infiniti">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Infiniti – Handy</title>
+<style>
+  :root { --bg:#e6e9ef; --sh:#c3c8d2; --c:#e85d4a; --ct:#b83a28; --t:#2d3340; --m:#5b6272; --ok:#0d6e45; --w:#9a5600;
+          --out:6px 6px 14px var(--sh), -6px -6px 14px #fff; --in:inset 4px 4px 9px var(--sh), inset -4px -4px 9px #fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--t);
+         background:var(--bg); overflow-x:hidden; }
+  header { display:flex; align-items:center; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 18px 8px; }
+  header img { width:40px; height:40px; border-radius:50%; box-shadow:var(--out); }
+  h1 { font-size:22px; margin:0; font-weight:800; }
+  #dot { margin-left:auto; font-size:13px; font-weight:700; color:var(--m); padding:8px 12px; border-radius:999px;
+         box-shadow:var(--in); }
+  .stage { position:relative; margin:10px 16px; border-radius:24px; overflow:hidden; background:#2d3340;
+           aspect-ratio:4/3; box-shadow:var(--out); border:6px solid var(--bg); }
+  video, canvas.overlay { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .mirror { transform:scaleX(-1); }
+  .hud { position:absolute; left:10px; bottom:10px; font-size:12px; font-weight:700; color:var(--t);
+         background:rgba(248,249,251,.92); padding:6px 10px; border-radius:999px; }
+  .row { display:flex; gap:12px; margin:16px; }
+  button, input { font:inherit; font-weight:700; color:var(--t); background:var(--bg); border:none;
+                  border-radius:16px; padding:14px 16px; min-height:48px; }
+  button { flex:1; box-shadow:var(--out); }
+  button:active { box-shadow:var(--in); }
+  button.on { box-shadow:var(--in); color:var(--ct); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--c); outline-offset:3px; }
+  input { flex:1; min-width:0; box-shadow:var(--in); font-weight:600; }
+  #mic { flex:0 0 56px; height:56px; border-radius:50%; padding:0; background:var(--c); color:#fff; font-size:20px; }
+  #log { margin:8px 18px 24px; font-size:15px; line-height:1.45; }
+  #log p { margin:0 0 8px; } #log b { color:var(--ct); }
+  .hint { margin:6px 18px 24px; font-size:13px; color:var(--m); }
+</style>
+</head>
+<body>
+<header><img src="icon.png" alt=""><h1>INFINITI</h1><span id="dot">● verbinde …</span></header>
+<div class="stage"><video id="video" playsinline muted autoplay class="mirror"></video>
+  <canvas id="overlay" class="overlay mirror"></canvas><div class="hud" id="hud">Kamera startet …</div></div>
+<div class="row">
+  <button id="cam">Kamera: vorne</button>
+  <button id="mir" class="on">Spiegeln</button>
+  <button id="send" class="on">Steuern: an</button>
+</div>
+<div class="row"><input id="cmd" placeholder="Befehl an Infiniti …" enterkeyhint="send"><button id="mic" aria-label="Sprechen">🎙</button></div>
+<div id="log"></div>
+<p class="hint">Tipp: „Zum Startbildschirm hinzufügen“ macht daraus eine App. Halte das Handy so, dass deine Hand gut zu sehen ist.</p>
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs";
+const token = new URLSearchParams(location.search).get("t") || "";
+const $ = (id) => document.getElementById(id);
+const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d");
+const thumb = document.createElement("canvas"), tctx = thumb.getContext("2d");
+let facing = "user", mirror = true, sending = true, ws = null, landmarker = null, stream = null, frames = 0, fps = 0;
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+
+function log(who, text) { const p = document.createElement("p"); p.innerHTML = `<b>${who}:</b> `; p.append(text); $("log").prepend(p); }
+function connect() {
+  ws = new WebSocket(`wss://${location.host}/ws?t=${encodeURIComponent(token)}`);
+  ws.onopen = () => { $("dot").textContent = "● verbunden"; $("dot").style.color = "var(--ok)"; };
+  ws.onclose = () => { $("dot").textContent = "● getrennt"; $("dot").style.color = "var(--w)"; setTimeout(connect, 1500); };
+  ws.onmessage = (e) => { const d = JSON.parse(e.data); if (d.type === "reply") { log("Infiniti", d.text); speak(d.text); } };
+}
+function speak(text) { try { const u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; speechSynthesis.speak(u); } catch (_) {} }
+
+async function startCamera() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false });
+  video.srcObject = stream; await video.play();
+}
+async function init() {
+  connect();
+  try { await startCamera(); } catch (e) { $("hud").textContent = "Kamera nicht erlaubt: " + e.message; return; }
+  $("hud").textContent = "Lade Handerkennung …";
+  const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm");
+  const model = new Uint8Array(await (await fetch(`model?t=${encodeURIComponent(token)}`)).arrayBuffer());
+  const opts = (delegate) => ({ baseOptions: { modelAssetBuffer: model, delegate }, runningMode: "VIDEO", numHands: 2 });
+  try { landmarker = await HandLandmarker.createFromOptions(files, opts("GPU")); }
+  catch (_) { landmarker = await HandLandmarker.createFromOptions(files, opts("CPU")); }
+  setInterval(() => { fps = frames; frames = 0; }, 1000);
+  requestAnimationFrame(loop);
+}
+let lastTime = -1;
+function loop() {
+  requestAnimationFrame(loop);
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastTime) return;
+  lastTime = video.currentTime;
+  const res = landmarker.detectForVideo(video, performance.now());
+  frames++;
+  const w = video.videoWidth, h = video.videoHeight;
+  overlay.width = w; overlay.height = h; ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#e85d4a"; ctx.lineWidth = Math.max(2, w / 300); ctx.fillStyle = "#fff";
+  for (const lm of res.landmarks) {
+    for (const [a, b] of LINKS) { ctx.beginPath(); ctx.moveTo(lm[a].x * w, lm[a].y * h); ctx.lineTo(lm[b].x * w, lm[b].y * h); ctx.stroke(); }
+    for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * w, p.y * h, ctx.lineWidth * 1.2, 0, 7); ctx.fill(); }
+  }
+  $("hud").textContent = `${res.landmarks.length} Hand · ${fps} fps`;
+  if (!sending || !ws || ws.readyState !== 1 || ws.bufferedAmount > 200000) return;
+  // MediaPipe nimmt ein gespiegeltes Bild an -> bei echtem Kamerabild Links/Rechts tauschen
+  const hands = res.landmarks.map((lm, i) => ({
+    hand: (res.handedness[i]?.[0]?.categoryName === "Left") ? "Right" : "Left",
+    lm: lm.map((p) => [mirror ? 1 - p.x : p.x, p.y, p.z]) }));
+  const msg = { type: "hands", hands, aspect: w / h };
+  if (frames % 4 === 0) {                    // kleines Vorschaubild fürs Kamerafenster am PC
+    thumb.width = 240; thumb.height = Math.round(240 * h / w);
+    tctx.save(); if (mirror) { tctx.translate(240, 0); tctx.scale(-1, 1); }
+    tctx.drawImage(video, 0, 0, thumb.width, thumb.height); tctx.restore();
+    msg.jpeg = thumb.toDataURL("image/jpeg", 0.5).split(",")[1];
+  }
+  ws.send(JSON.stringify(msg));
+}
+function sendCmd(text) { if (text.trim() && ws && ws.readyState === 1) { ws.send(JSON.stringify({ type: "cmd", text })); log("Du", text); } }
+$("cmd").addEventListener("keydown", (e) => { if (e.key === "Enter") { sendCmd($("cmd").value); $("cmd").value = ""; } });
+$("cam").onclick = async () => { facing = facing === "user" ? "environment" : "user"; mirror = facing === "user";
+  $("cam").textContent = "Kamera: " + (facing === "user" ? "vorne" : "hinten"); updateMirror(); await startCamera(); };
+function updateMirror() { $("mir").classList.toggle("on", mirror); for (const el of [video, overlay]) el.classList.toggle("mirror", mirror); }
+$("mir").onclick = () => { mirror = !mirror; updateMirror(); };
+$("send").onclick = () => { sending = !sending; $("send").classList.toggle("on", sending); $("send").textContent = "Steuern: " + (sending ? "an" : "aus"); };
+$("mic").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { log("Infiniti", "Spracheingabe wird von diesem Browser nicht unterstützt."); return; }
+  const r = new SR(); r.lang = "de-DE"; r.onresult = (e) => sendCmd(e.results[0][0].transcript); r.start();
+};
+init();
+</script>
+</body>
+</html>

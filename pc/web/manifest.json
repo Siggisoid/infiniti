@@ -1,0 +1,11 @@
+{
+  "name": "Infiniti",
+  "short_name": "Infiniti",
+  "description": "Handy als Kamera und Fernbedienung für Infiniti",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e6e9ef",
+  "theme_color": "#e6e9ef",
+  "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]
+}

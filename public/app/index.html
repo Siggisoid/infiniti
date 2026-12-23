@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Infiniti</title>
+<meta name="description" content="Infiniti: dein KI-Assistent im Browser, bedienbar mit der Hand vor der Kamera.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/touch-180.png">
+<meta name="theme-color" content="#e6e9ef"><meta name="apple-mobile-web-app-title" content="Infiniti"><meta name="mobile-web-app-capable" content="yes">
+<style>@font-face{font-family:Nunito;font-weight:500;src:url(lib/fonts/Nunito-Regular.ttf)}@font-face{font-family:Nunito;font-weight:700;src:url(lib/fonts/Nunito-Bold.ttf)}@font-face{font-family:Nunito;font-weight:800;src:url(lib/fonts/Nunito-ExtraBold.ttf)}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.js"}}</script>
+<style>
+:root{color-scheme:light;--bg:#e6e9ef;--ink:#2d3340;--soft:#5b6272;--lo:#c3c8d2;--hi:#fff;--coral:#e85d4a;--ct:#b83a28;--r:22px;
+--up:7px 7px 16px var(--lo),-7px -7px 16px var(--hi);--up2:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);--in:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15;font-weight:800}h3{font-size:17px;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:var(--bg);box-shadow:var(--up2);border-radius:16px;min-height:44px;padding:8px 16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:active,button[aria-pressed=true]{box-shadow:var(--in)}button[aria-pressed=true]{color:var(--ct)}button:disabled{opacity:.5}
+button.go{background:var(--coral);color:#fff;box-shadow:4px 4px 10px var(--lo),-3px -3px 8px var(--hi)}button.go:active{filter:brightness(.92)}
+button.i{width:46px;height:46px;padding:0;display:grid;place-items:center;flex:none;border-radius:50%}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input,select,textarea{width:100%;border:0;background:var(--bg);box-shadow:var(--in);border-radius:16px;min-height:46px;padding:10px 16px;outline:0}
+textarea{resize:vertical;min-height:110px}::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:3px solid var(--ct);outline-offset:2px}input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #e85d4a99;outline-offset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:12px max(16px,2.4vw)}
+header h1{font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px}header h1 svg{width:34px;height:20px;color:var(--coral);stroke-width:3}
+nav{display:flex;gap:8px;margin-inline:auto;padding:5px;border-radius:20px;box-shadow:var(--in)}nav button{box-shadow:none;background:none;min-height:40px;padding:6px 16px;border-radius:15px;color:var(--soft)}
+nav button[aria-current]{background:var(--bg);box-shadow:var(--up2);color:var(--ct)}
+@media(max-width:760px){header{flex-wrap:wrap;gap:8px 10px;padding:10px 14px 6px}header h1{margin-right:auto}nav{order:9;width:100%;margin:0;justify-content:space-between;gap:2px}nav button{padding:6px 4px;flex:auto;font-size:15px}}
+</style>
+<header>
+  <h1><svg viewBox="0 0 34 20"><path d="M17 10C13 4 10 3 7.5 3a7 7 0 0 0 0 14C10 17 13 16 17 10s7-7 9.5-7a7 7 0 0 1 0 14C24 17 21 16 17 10Z"/></svg>Infiniti</h1>
+  <nav aria-label="Ansichten"><button data-view="home" aria-current="page">Start</button><button data-view="mem">Gedächtnis</button><button data-view="studio">3D-Studio</button><button data-view="dev">Geräte</button></nav>
+  <button class="i" id="hand" aria-label="Handsteuerung" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 13V5.500a1.5 1.5 0 0 1 3 0V11m0-7.500a1.5 1.5 0 0 1 3 0V11m0-5.500a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-2c-3 0-4-1-5.5-3.500L4 14c-.8-1.5 1-2.700 2.200-1.500L8 14.5"/></svg></button>
+  <button class="i" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+</header>
+
+<style>
+main{position:relative;min-height:0}main>section{position:absolute;inset:0;padding:8px max(16px,2.4vw) 6px;display:none}main>section.on{display:grid}
+#home{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(320px,.85fr);gap:28px}
+.orb{display:grid;place-items:center;align-content:center;gap:clamp(10px,2.4vh,26px);min-height:0}
+.disc{position:relative;width:min(100%,58vh,520px);aspect-ratio:1;border-radius:50%;box-shadow:18px 18px 44px var(--lo),-18px -18px 44px var(--hi)}
+.disc::before{content:"";position:absolute;inset:7%;border-radius:50%;box-shadow:inset 9px 9px 20px var(--lo),inset -9px -9px 20px var(--hi)}
+.disc::after{content:"";position:absolute;inset:3.5%;border-radius:50%;border:4px solid transparent;border-top-color:var(--coral);opacity:0;transition:opacity .3s}
+.disc[data-s=thinking]::after{opacity:1;animation:spin 1.1s linear infinite}.disc[data-s=listening]::after{opacity:1;border-color:var(--coral)}@keyframes spin{to{transform:rotate(1turn)}}
+.gl{position:absolute;inset:0;width:100%;height:100%;display:block}.disc .shade{position:absolute;left:28%;right:28%;top:67%;height:5%;border-radius:50%;background:#aab1bf;opacity:.5;filter:blur(9px)}
+#state{font-weight:800;font-size:19px;text-align:center;min-height:29px}#state small{display:block;font-weight:500;font-size:15px;color:var(--soft)}
+.card{background:var(--bg);border-radius:28px;box-shadow:var(--up);padding:18px;display:flex;flex-direction:column;min-height:0}
+#chat{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 14px 14px;overscroll-behavior:contain}
+#chat>:first-child{margin-top:auto}
+.m{max-width:88%;padding:10px 15px;border-radius:20px;overflow-wrap:anywhere;white-space:pre-line;align-self:flex-start;box-shadow:var(--up2)}.m.du{align-self:flex-end;box-shadow:var(--in)}
+.m small{display:block;color:var(--soft);font-size:13px}.m a{color:var(--ct);font-weight:700;display:block;padding:7px 0}
+.tips{display:flex;flex-wrap:wrap;gap:10px}.tips button{font-size:15px;padding:6px 14px}
+#timers{display:flex;flex-wrap:wrap;gap:8px;padding:0 8px}#timers:empty{display:none}#timers span{box-shadow:var(--in);border-radius:14px;padding:6px 8px 6px 14px;font-weight:700;display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums}#timers button{min-height:32px;padding:0 10px;font-size:14px}
+@media(max-width:900px){#home{grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:16px}.disc{width:min(66vw,30vh)}.orb{padding-top:14px}.orb{gap:8px}.card{border-radius:24px;padding:10px}}
+@media(max-height:560px) and (max-width:950px){#home{grid-template:minmax(0,1fr)/.7fr 1fr}.disc{width:min(90%,52vh)}}
+</style>
+<main>
+<section id="home" class="on" aria-label="Start">
+  <div class="orb"><div class="disc" id="disc" data-s="idle"><div class="shade"></div></div><p id="state" role="status">Bereit</p></div>
+  <div class="card"><div id="chat" aria-live="polite"></div><div id="timers"></div></div>
+</section>
+
+<style>
+.stage{position:relative;border-radius:28px;box-shadow:var(--in);overflow:hidden;min-height:0;cursor:grab}
+#mem,#studio{grid-template:auto minmax(0,1fr)/minmax(0,1fr);gap:12px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;gap:8px;overflow-x:auto;padding:6px;margin:-6px;scrollbar-width:none}.seg button{flex:none}
+#mem .row input{width:auto;flex:1 1 150px}
+.lab span{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;font-weight:700;background:#f7f8fae8;padding:1px 9px;border-radius:11px;white-space:nowrap;box-shadow:0 1px 3px #9aa2b155;will-change:transform}.lab .b{font-size:14px}
+.sheet{position:absolute;right:14px;top:14px;bottom:14px;width:min(350px,calc(100% - 28px));gap:10px;cursor:auto;box-shadow:0 8px 30px #8f97a866}
+.sheet .body{overflow-y:auto;flex:1;white-space:pre-line;overflow-wrap:anywhere;padding-right:4px}.sheet .meta,.hint{color:var(--soft);font-size:14px}
+.links{display:flex;flex-wrap:wrap;gap:8px;max-height:112px;overflow-y:auto;padding:5px}.links button{font-size:14px;min-height:36px;padding:4px 12px}
+.count{position:absolute;left:18px;bottom:12px;pointer-events:none}
+@media(max-width:700px){.sheet{top:auto;height:56%;left:10px;right:10px;bottom:10px;width:auto}#mem .row input{flex-basis:120px}}
+</style>
+<section id="mem" aria-label="Gedächtnis">
+  <div class="row"><div class="seg" id="forms" role="group" aria-label="Form"><button data-form="" aria-pressed="true">Netz</button><button data-form="human">Gehirn</button><button data-form="tree">Baum</button><button data-form="planets">Planeten</button><button data-form="spiral">Zeit</button></div>
+    <input id="find" type="search" placeholder="Suchen" aria-label="Im Gedächtnis suchen"><button id="add">Notiz anlegen</button></div>
+  <div class="stage" id="memstage"><div class="lab" id="labels"></div><p class="hint count" id="count"></p>
+    <aside class="card sheet" id="note" hidden><h3></h3><p class="meta"></p><div class="body"></div><div class="links"></div><div class="row"><button id="notedel">Löschen</button><button id="noteclose">Schließen</button></div></aside></div>
+</section>
+
+<section id="studio" aria-label="3D-Studio">
+  <div class="row"><select id="scenes" aria-label="Modell" style="width:auto;flex:1 1 170px"></select><button id="play" aria-pressed="true">Bewegung</button><button id="fit">Ansicht zurücksetzen</button><button id="glb">Als GLB laden</button><button id="scenedel">Löschen</button></div>
+  <div class="stage" id="studiostage"><div id="empty" style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px"><h2>Was soll ich bauen?</h2><p class="hint">Sag oder schreib zum Beispiel:</p><div class="tips" style="justify-content:center"><button data-say="Bau mir einen Roboter, der winkt">Roboter, der winkt</button><button data-say="Bau ein Sonnensystem mit kreisenden Planeten">Sonnensystem</button><button data-say="Bau ein Windrad auf einem Hügel, das sich dreht">Windrad</button></div></div></div>
+</section>
+
+<style>
+#dev{overflow-y:auto;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;align-content:start;padding-bottom:20px}
+#dev .card{gap:14px;padding:20px}.dev{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dev>div:first-of-type{flex:1 1 66px}.dot{width:12px;height:12px;border-radius:50%;background:#a9b0bd;flex:none}.dot.on{background:#1c8a5a}.dev button{padding:6px 11px;font-size:15px}
+#qr{width:190px;border-radius:18px;box-shadow:var(--in);padding:14px;align-self:center}#qr svg{width:100%;height:auto;stroke:none;fill:var(--ink);display:block}ol{margin:0;padding-left:22px}li{margin-block:5px}
+</style>
+<section id="dev" aria-label="Geräte">
+  <div class="card"><h2>Deine Geräte</h2><label>Name von diesem Gerät<input id="devname" maxlength="30"></label><div id="devs" style="display:grid;gap:16px"></div><p class="hint" id="devhint"></p></div>
+  <div class="card"><h2>Gerät hinzufügen</h2><p>Öffne diesen Code oder Link auf dem anderen Gerät und melde dich mit demselben Claude-Konto an. Mehr ist nicht nötig.</p><div id="qr" role="img" aria-label="QR-Code zu Infiniti"></div><button id="copy">Link kopieren</button></div>
+  <div class="card"><h2>Als App ablegen</h2><div id="install"></div></div>
+</section>
+</main>
+
+<style>
+footer{padding:8px max(16px,2.4vw) max(14px,env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:center}
+footer>*{width:100%;max-width:980px}#composer{display:flex;gap:10px;align-items:center}#composer input[type=text]{border-radius:24px;min-height:50px}
+#mic{width:58px;height:58px}#mic[aria-pressed=true]{background:var(--coral);color:#fff;box-shadow:0 0 0 6px #e85d4a30}
+#toast{border-radius:20px;box-shadow:var(--up2);padding:11px 18px;max-height:24vh;overflow-y:auto;white-space:pre-line;overflow-wrap:anywhere}#pic{display:flex;gap:10px;align-items:center}#pic img{height:52px;border-radius:12px}
+#cam{position:fixed;right:18px;top:84px;width:min(248px,46vw);z-index:20;background:var(--bg);border-radius:22px;padding:8px;box-shadow:0 10px 30px #7d869a70;touch-action:none;cursor:move}
+#cam .v{position:relative;border-radius:16px;overflow:hidden;background:#20242d;aspect-ratio:4/3}#cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}#cam canvas{position:absolute;inset:0;width:100%;height:100%}#cam i{position:absolute;left:0;bottom:0;height:5px;background:var(--coral);width:0}
+#cam .row{gap:6px;margin-top:8px;flex-wrap:nowrap}#cam .row button{min-height:38px;padding:2px 5px;font-size:13px;flex:auto}#cam p{font-size:14px;font-weight:700;padding:6px 4px 0}#cam select{min-height:38px;padding:4px 10px;font-size:14px;margin-top:8px}#cam.mini .row,#cam.mini select{display:none}
+#cur{position:fixed;inset:-15px auto auto -15px;margin:0;padding:0;width:30px;height:30px;border-radius:50%;border:4px solid var(--coral);background:#fff9;box-shadow:0 2px 10px #0004;pointer-events:none;z-index:99;transition:background .1s}#cur.on{background:var(--coral)}
+dialog{border:0;border-radius:28px;background:var(--bg);color:inherit;padding:22px;width:min(560px,calc(100vw - 28px));max-height:calc(100% - 28px);box-shadow:0 20px 70px #59627599}dialog::backdrop{background:#9aa3b566}dialog form,dialog .g{display:grid;gap:14px}dialog .row{justify-content:flex-end}
+label{display:grid;gap:6px;font-weight:700}label.c{display:flex;align-items:center;gap:12px;min-height:44px}label.c input{appearance:none;width:56px;height:32px;min-height:0;flex:none;border-radius:16px;padding:4px;margin-left:auto;cursor:pointer}label.c input::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#a9b0bd;transition:transform .15s}label.c input:checked::before{transform:translateX(24px);background:var(--coral)}
+#pad{height:min(52vh,420px);border-radius:24px;box-shadow:var(--in);touch-action:none;display:grid;place-items:center;color:var(--soft);text-align:center;padding:20px;user-select:none}
+#calib{position:fixed;inset:0;z-index:50;background:#e6e9eff5;display:grid;place-items:center;text-align:center;padding:24px}#calib b{position:absolute;width:64px;height:64px;border-radius:50%;border:6px solid var(--coral);transform:translate(-50%,-50%);transition:.4s}
+.sign{display:flex;gap:10px;align-items:center}.sign span{flex:1}
+@media(max-width:520px){#composer{gap:7px}#composer .i:not(#mic){width:42px;height:42px}#mic{width:52px;height:52px}#composer input[type=text]{padding-inline:14px}}
+</style>
+<footer>
+  <div id="toast" hidden role="status"></div><div id="pic" hidden><img alt="Angehängtes Bild"><button type="button">Bild entfernen</button></div>
+  <form id="composer"><button class="i" type="button" id="attach" aria-label="Bild oder Foto anhängen"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <input type="text" id="text" placeholder="Schreib oder sag etwas" aria-label="Nachricht an Infiniti" autocomplete="off" enterkeyhint="send">
+    <button class="i" type="submit" id="send" aria-label="Senden"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button class="i" type="button" id="stop" aria-label="Stopp" hidden><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg></button>
+    <button class="i" type="button" id="mic" aria-label="Mikrofon" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3"/></svg></button></form>
+</footer>
+<div id="cam" hidden><div class="v"><video muted playsinline></video><canvas></canvas><i></i></div><p>Kamera</p><select id="sink" aria-label="Was die Hand steuert"></select><div class="row"><button id="cal">Einrichten</button><button id="mini" aria-label="Verkleinern">Klein</button><button id="camoff">Aus</button></div></div>
+<div id="cur" hidden></div>
+<div id="calib" hidden><div><h2></h2><p class="hint"></p><br><button>Abbrechen</button></div><b></b></div>
+<dialog id="dlg"></dialog>
+<noscript>Infiniti braucht JavaScript.</noscript>
+<script src="lib/qrcode.js"></script>
+<script src="lib/peerjs.js"></script>
+<script src="js/github.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -11,7 +11,7 @@
     "ipad": "vite build && vite preview --host --mode ipad --bypass-lock",
     "start": "vite build && vite preview --port 4173 --strictPort --open",
     "proxy": "node server/claude-proxy.mjs",
-    "test": "node tests/gestures.test.mjs && node tests/clap.test.mjs"
+    "test": "node tests/gestures.test.mjs && node tests/clap.test.mjs && node tests/app.test.mjs"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

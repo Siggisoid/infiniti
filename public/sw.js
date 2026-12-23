@@ -34,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Claude API, CDN fallbacks: always the network
+  if (url.pathname.startsWith(new URL('app/', self.location).pathname)) return; // the new Infiniti (public/app)
   if (req.method === 'HEAD') return void event.respondWith(head(req));
   if (req.headers.has('range')) return;
   if (req.mode === 'navigate') event.respondWith(page(req));
